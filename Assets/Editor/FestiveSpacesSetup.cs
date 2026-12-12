@@ -100,6 +100,8 @@ public static class FestiveSpacesSetup
         foreach (Festival festival in System.Enum.GetValues(typeof(Festival)))
         foreach (DecorationDefinition item in FestivalCatalog.Items(festival))
         {
+            // Imported runtime models already have their own visual; don't create a competing placeholder prefab.
+            if (!string.IsNullOrEmpty(item.modelResourcePath) && Resources.Load<GameObject>(item.modelResourcePath) != null) continue;
             string key = item.displayName.Replace(" ", "");
             string path = "Assets/Resources/Decorations/" + key + ".prefab";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null) continue;

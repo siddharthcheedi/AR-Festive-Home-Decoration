@@ -13,12 +13,13 @@ namespace FestiveSpaces
         public Color color;
         public Vector3 scale;
         public bool emissive;
+        public string modelResourcePath;
 
-        public DecorationDefinition(string name, PrimitiveType primitive, Color tint, Vector3 size, bool glow = false)
-        { displayName = name; shape = primitive; color = tint; scale = size; emissive = glow; }
+        public DecorationDefinition(string name, PrimitiveType primitive, Color tint, Vector3 size, bool glow = false, string modelPath = null)
+        { displayName = name; shape = primitive; color = tint; scale = size; emissive = glow; modelResourcePath = modelPath; }
     }
 
-    /// <summary>Small, model-free starter catalogue. Replace CreateDecoration visuals with imported prefab references later.</summary>
+    /// <summary>Festival catalogue. Imported models are optional so missing assets still get a visible placeholder.</summary>
     public static class FestivalCatalog
     {
         public static string Title(Festival festival) => festival.ToString();
@@ -37,41 +38,110 @@ namespace FestiveSpaces
             switch (festival)
             {
                 case Festival.Diwali: return new[] {
-                    new DecorationDefinition("Clay diya", PrimitiveType.Cylinder, new Color(1f,.49f,.12f), new Vector3(.18f,.055f,.18f)),
-                    new DecorationDefinition("Rangoli bloom", PrimitiveType.Sphere, new Color(.95f,.18f,.45f), new Vector3(.32f,.025f,.32f)),
-                    new DecorationDefinition("Sky lantern", PrimitiveType.Cube, new Color(1f,.68f,.15f), new Vector3(.18f,.25f,.18f), true),
-                    new DecorationDefinition("Marigold bowl", PrimitiveType.Sphere, new Color(1f,.47f,.06f), new Vector3(.23f,.12f,.23f)),
-                    new DecorationDefinition("Golden star", PrimitiveType.Sphere, new Color(1f,.78f,.2f), new Vector3(.16f,.16f,.16f), true),
-                    new DecorationDefinition("Festival pot", PrimitiveType.Cylinder, new Color(.72f,.19f,.12f), new Vector3(.16f,.18f,.16f)),
-                    new DecorationDefinition("Lotus light", PrimitiveType.Sphere, new Color(1f,.28f,.55f), new Vector3(.2f,.08f,.2f), true)
+                    new DecorationDefinition("Clay diya", PrimitiveType.Cylinder, new Color(1f,.49f,.12f), new Vector3(.18f,.055f,.18f), false,
+                        "DecorationModels/Diwali/clay-diwali-diya-lamp"),
+                    new DecorationDefinition("Sky lantern", PrimitiveType.Cube, new Color(1f,.68f,.15f), new Vector3(.18f,.25f,.18f), false,
+                        "DecorationModels/Diwali/Kenney/lantern"),
+                    new DecorationDefinition("Marigold flower", PrimitiveType.Sphere, new Color(1f,.47f,.06f), new Vector3(.15f,.2f,.15f), false,
+                        "DecorationModels/Diwali/orange-marigold-flower"),
+                    new DecorationDefinition("Golden star", PrimitiveType.Sphere, new Color(1f,.78f,.2f), new Vector3(.16f,.16f,.16f), false,
+                        "DecorationModels/Shared/christmas-tree-star-topper"),
+                    new DecorationDefinition("Kalash", PrimitiveType.Cylinder, new Color(.72f,.19f,.12f), new Vector3(.16f,.18f,.16f), false,
+                        "DecorationModels/Diwali/Kalash/source/KALASH"),
+                    new DecorationDefinition("Lotus light", PrimitiveType.Sphere, new Color(1f,.28f,.55f), new Vector3(.2f,.08f,.2f), false,
+                        "DecorationModels/Diwali/clay-diwali-diya-lamp")
                 };
                 case Festival.Christmas: return new[] {
-                    new DecorationDefinition("Pine tree", PrimitiveType.Cylinder, new Color(.12f,.48f,.25f), new Vector3(.32f,.62f,.32f)),
-                    new DecorationDefinition("Gift box", PrimitiveType.Cube, new Color(.85f,.13f,.2f), new Vector3(.23f,.23f,.23f)),
-                    new DecorationDefinition("Snow pal", PrimitiveType.Sphere, Color.white, new Vector3(.23f,.3f,.23f)),
-                    new DecorationDefinition("Wreath", PrimitiveType.Cylinder, new Color(.1f,.47f,.23f), new Vector3(.3f,.3f,.08f)),
-                    new DecorationDefinition("Bauble", PrimitiveType.Sphere, new Color(.9f,.16f,.22f), new Vector3(.14f,.14f,.14f), true),
-                    new DecorationDefinition("Candy cane", PrimitiveType.Capsule, Color.white, new Vector3(.09f,.28f,.09f)),
-                    new DecorationDefinition("Gold star", PrimitiveType.Sphere, new Color(1f,.72f,.12f), new Vector3(.18f,.18f,.08f), true)
+                    new DecorationDefinition("Pine tree", PrimitiveType.Cylinder, new Color(.12f,.48f,.25f), new Vector3(.32f,.62f,.32f), false,
+                        "DecorationModels/Christmas/PineTree/xmas_tree_3d"),
+                    new DecorationDefinition("Gift box", PrimitiveType.Cube, new Color(.85f,.13f,.2f), new Vector3(.23f,.23f,.23f), false,
+                        "DecorationModels/Christmas/GiftBox/model"),
+                    new DecorationDefinition("Snow pal", PrimitiveType.Sphere, Color.white, new Vector3(.23f,.3f,.23f), false,
+                        "DecorationModels/Christmas/Snowpal/model"),
+                    new DecorationDefinition("Wreath", PrimitiveType.Cylinder, new Color(.1f,.47f,.23f), new Vector3(.3f,.3f,.08f), false,
+                        "DecorationModels/Christmas/Kenney/Models/FBX format/wreath-decorated"),
+                    new DecorationDefinition("Bauble", PrimitiveType.Sphere, new Color(.9f,.16f,.22f), new Vector3(.14f,.14f,.14f), false,
+                        "DecorationModels/Christmas/Bauble/blue-christmas-ornament"),
+                    new DecorationDefinition("Candy cane", PrimitiveType.Capsule, Color.white, new Vector3(.09f,.28f,.09f), false,
+                        "DecorationModels/Christmas/CandyCane/CandyCane"),
+                    new DecorationDefinition("Gold star", PrimitiveType.Sphere, new Color(1f,.72f,.12f), new Vector3(.18f,.18f,.08f), false,
+                        "DecorationModels/Shared/christmas-tree-star-topper"),
+                    new DecorationDefinition("Holiday lights", PrimitiveType.Sphere, Color.white, new Vector3(.5f,.18f,.05f), false,
+                        "DecorationModels/Christmas/Kenney/Models/FBX format/lights-colored")
                 };
                 default: return new[] {
-                    new DecorationDefinition("Pumpkin", PrimitiveType.Sphere, new Color(1f,.34f,.04f), new Vector3(.3f,.25f,.3f)),
-                    new DecorationDefinition("Friendly ghost", PrimitiveType.Capsule, Color.white, new Vector3(.2f,.32f,.2f), true),
-                    new DecorationDefinition("Skull", PrimitiveType.Sphere, new Color(.88f,.85f,.75f), new Vector3(.22f,.2f,.2f)),
-                    new DecorationDefinition("Cobweb orb", PrimitiveType.Sphere, new Color(.55f,.49f,.7f), new Vector3(.22f,.22f,.22f)),
-                    new DecorationDefinition("Witch potion", PrimitiveType.Cylinder, new Color(.32f,.78f,.27f), new Vector3(.13f,.22f,.13f), true),
-                    new DecorationDefinition("Spooky candle", PrimitiveType.Cylinder, new Color(.9f,.77f,.48f), new Vector3(.1f,.22f,.1f)),
-                    new DecorationDefinition("Black cat", PrimitiveType.Sphere, new Color(.14f,.12f,.18f), new Vector3(.21f,.18f,.26f))
+                    new DecorationDefinition("Pumpkin", PrimitiveType.Sphere, new Color(1f,.34f,.04f), new Vector3(.3f,.25f,.3f), false,
+                        "DecorationModels/Halloween/low-poly-jack-o-lantern"),
+                    new DecorationDefinition("Friendly ghost", PrimitiveType.Capsule, Color.white, new Vector3(.2f,.32f,.2f), false,
+                        "DecorationModels/Halloween/cute-cartoon-ghost"),
+                    new DecorationDefinition("Skull", PrimitiveType.Sphere, new Color(.88f,.85f,.75f), new Vector3(.22f,.2f,.2f), false,
+                        "DecorationModels/Halloween/cartoon-halloween-skull"),
+                    new DecorationDefinition("Plastic spider", PrimitiveType.Sphere, new Color(.12f,.12f,.16f), new Vector3(.22f,.22f,.22f), false,
+                        "DecorationModels/Halloween/plastic-spider"),
+                    new DecorationDefinition("Witch potion", PrimitiveType.Cylinder, new Color(.32f,.78f,.27f), new Vector3(.13f,.22f,.13f), false,
+                        "DecorationModels/Halloween/witch-potion-bottle"),
+                    new DecorationDefinition("Brass candle holder", PrimitiveType.Cylinder, new Color(.9f,.77f,.48f), new Vector3(.1f,.22f,.1f), false,
+                        "DecorationModels/Halloween/brass-candle-holder"),
+                    new DecorationDefinition("Black cat", PrimitiveType.Sphere, new Color(.14f,.12f,.18f), new Vector3(.21f,.18f,.26f), false,
+                        "DecorationModels/Halloween/black-cat-figurine")
                 };
             }
         }
 
         public static GameObject CreateDecoration(DecorationDefinition item)
         {
+            if (!string.IsNullOrEmpty(item.modelResourcePath))
+            {
+                var model = Resources.Load<GameObject>(item.modelResourcePath);
+                if (model != null) return CreateImportedDecoration(item, model);
+            }
+
             string key = item.displayName.Replace(" ", "");
             var prefab = Resources.Load<GameObject>("Decorations/" + key);
-            if (prefab != null) return UnityEngine.Object.Instantiate(prefab);
+            if (prefab != null)
+            {
+                var instance = UnityEngine.Object.Instantiate(prefab);
+                if (instance.GetComponent<DecorationInstance>() == null) instance.AddComponent<DecorationInstance>();
+                return instance;
+            }
             return CreatePrimitiveDecoration(item);
+        }
+
+        static GameObject CreateImportedDecoration(DecorationDefinition item, GameObject modelAsset)
+        {
+            // A wrapper keeps selection and placement consistent for OBJ/FBX roots with arbitrary hierarchies.
+            var root = new GameObject(item.displayName);
+            root.AddComponent<DecorationInstance>();
+            var model = UnityEngine.Object.Instantiate(modelAsset, root.transform, false);
+            model.name = modelAsset.name;
+
+            Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+            {
+                UnityEngine.Object.Destroy(root);
+                return CreatePrimitiveDecoration(item);
+            }
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            Vector3 size = bounds.size;
+            if (size.x < .001f || size.y < .001f || size.z < .001f)
+            {
+                UnityEngine.Object.Destroy(root);
+                return CreatePrimitiveDecoration(item);
+            }
+
+            // Fit within the requested physical dimensions without stretching the model.
+            float uniformScale = Mathf.Min(item.scale.x / size.x, item.scale.y / size.y, item.scale.z / size.z);
+            model.transform.localScale = Vector3.one * uniformScale;
+            model.transform.localPosition = new Vector3(-bounds.center.x * uniformScale, -bounds.min.y * uniformScale, -bounds.center.z * uniformScale);
+
+            bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            var selectionCollider = root.AddComponent<BoxCollider>();
+            selectionCollider.center = bounds.center;
+            selectionCollider.size = new Vector3(Mathf.Max(bounds.size.x, .025f), Mathf.Max(bounds.size.y, .025f), Mathf.Max(bounds.size.z, .025f));
+            return root;
         }
 
         public static GameObject CreatePrimitiveDecoration(DecorationDefinition item)

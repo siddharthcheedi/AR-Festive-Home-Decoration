@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -24,6 +25,11 @@ namespace FestiveSpaces
         readonly Color cream = new Color(1f,.97f,.91f);
         GraphicRaycaster raycaster;
         Sprite roundedSprite;
+        readonly List<GameObject> thumbnailObjects = new List<GameObject>();
+        readonly List<RenderTexture> thumbnailTargets = new List<RenderTexture>();
+        Camera thumbnailMaskCamera;
+        int thumbnailOriginalMask;
+        const int ThumbnailLayer = 31;
         public bool IsARMode { get; private set; }
         public string CurrentDecorationName => items != null && currentItem >= 0 && currentItem < items.Length ? items[currentItem].displayName : "decoration";
 
@@ -67,7 +73,12 @@ namespace FestiveSpaces
         }
 
         public void SetStatus(string text) { if (statusText != null) statusText.text = text; }
-        void Clear() { for (int i=body.childCount-1;i>=0;i--) Destroy(body.GetChild(i).gameObject); statusText = null; }
+        void Clear()
+        {
+            for (int i=body.childCount-1;i>=0;i--) Destroy(body.GetChild(i).gameObject);
+            statusText = null;
+            ClearThumbnails();
+        }
 
         void ShowHome()
         {
@@ -122,12 +133,106 @@ namespace FestiveSpaces
             {
                 int index=i; var row=Button(items[i].displayName, content, new Vector2(.5f,.5f), new Vector2(0,100), FestivalCatalog.Accent(festival), ()=>SelectItem(index));
                 row.GetComponent<LayoutElement>().preferredHeight=108;
-                var iconRect=MakeRect("Preview swatch",row.transform,new Vector2(.07f,.5f),new Vector2(.07f,.5f)); iconRect.sizeDelta=new Vector2(54,54);
-                var icon=iconRect.gameObject.AddComponent<Image>(); icon.sprite=roundedSprite; icon.type=Image.Type.Sliced; icon.color=items[i].color;
+                var previewRect=MakeRect("3D decoration preview",row.transform,new Vector2(.09f,.5f),new Vector2(.09f,.5f)); previewRect.sizeDelta=new Vector2(72,72);
+                var preview=previewRect.gameObject.AddComponent<RawImage>(); preview.raycastTarget=false;
+                RenderDecorationThumbnail(items[i],preview,i);
             }
             statusText=Label(currentTemplate==null?"Choose a decoration, then tap Enter AR.":"Selected: "+items[currentItem].displayName+". In AR, tap a detected surface to place it.",.019f,new Vector2(.5f,.17f),ink);
             Button("Back", new Vector2(.27f,.12f), new Vector2(.37f,.06f), ink, ShowFestivals);
             Button("Enter AR", new Vector2(.72f,.12f), new Vector2(.43f,.06f), FestivalCatalog.Accent(festival), EnterAR);
+        }
+
+        void RenderDecorationThumbnail(DecorationDefinition item, RawImage target, int index)
+        {
+            var model=FestivalCatalog.CreateDecoration(item);
+            model.name=item.displayName+" thumbnail";
+            model.hideFlags=HideFlags.HideAndDontSave;
+
+            // Keep preview meshes outside the AR view and on a private render layer.
+            Vector3 previewOrigin=new Vector3(10000f+index*4f,10000f,10000f);
+            model.transform.position=previewOrigin;
+            SetLayerRecursively(model.transform,ThumbnailLayer);
+            Renderer[] renderers=model.GetComponentsInChildren<Renderer>(true);
+            if(renderers.Length==0)
+            {
+                Destroy(model);
+                target.color=item.color;
+                return;
+            }
+
+            Bounds bounds=renderers[0].bounds;
+            for(int i=1;i<renderers.Length;i++) bounds.Encapsulate(renderers[i].bounds);
+            float largestDimension=Mathf.Max(bounds.size.x,Mathf.Max(bounds.size.y,bounds.size.z));
+
+            var cameraObject=new GameObject(item.displayName+" thumbnail camera",typeof(Camera));
+            cameraObject.hideFlags=HideFlags.HideAndDontSave;
+            Camera previewCamera=cameraObject.GetComponent<Camera>();
+            previewCamera.enabled=false;
+            previewCamera.orthographic=true;
+            previewCamera.orthographicSize=Mathf.Max(largestDimension*.76f,.08f);
+            previewCamera.aspect=1f;
+            previewCamera.nearClipPlane=.01f;
+            previewCamera.farClipPlane=Mathf.Max(largestDimension*6f,3f);
+            previewCamera.clearFlags=CameraClearFlags.SolidColor;
+            previewCamera.backgroundColor=cream;
+            previewCamera.cullingMask=1<<ThumbnailLayer;
+            previewCamera.allowHDR=false;
+            previewCamera.allowMSAA=false;
+
+            Vector3 cameraOffset=new Vector3(largestDimension*1.3f,largestDimension*.8f,-largestDimension*1.8f);
+            previewCamera.transform.position=bounds.center+cameraOffset;
+            previewCamera.transform.LookAt(bounds.center,Vector3.up);
+
+            var texture=new RenderTexture(128,128,16,RenderTextureFormat.ARGB32);
+            texture.name=item.displayName+" thumbnail texture";
+            texture.Create();
+            previewCamera.targetTexture=texture;
+            target.texture=texture;
+            target.color=Color.white;
+
+            thumbnailObjects.Add(model);
+            thumbnailObjects.Add(cameraObject);
+            thumbnailTargets.Add(texture);
+
+            Camera arCamera=placement!=null&&placement.arCamera!=null?placement.arCamera:Camera.main;
+            if(arCamera!=null&&thumbnailMaskCamera==null)
+            {
+                thumbnailMaskCamera=arCamera;
+                thumbnailOriginalMask=arCamera.cullingMask;
+                arCamera.cullingMask&=~(1<<ThumbnailLayer);
+            }
+
+            previewCamera.enabled=true;
+            StartCoroutine(DisableThumbnailCameraAfterFrame(previewCamera));
+        }
+
+        IEnumerator DisableThumbnailCameraAfterFrame(Camera previewCamera)
+        {
+            // Let Unity render the thumbnail once, then stop the extra camera.
+            yield return new WaitForEndOfFrame();
+            if(previewCamera!=null) previewCamera.enabled=false;
+        }
+
+        static void SetLayerRecursively(Transform root,int layer)
+        {
+            root.gameObject.layer=layer;
+            for(int i=0;i<root.childCount;i++) SetLayerRecursively(root.GetChild(i),layer);
+        }
+
+        void ClearThumbnails()
+        {
+            if(thumbnailMaskCamera!=null) thumbnailMaskCamera.cullingMask=thumbnailOriginalMask;
+            thumbnailMaskCamera=null;
+
+            foreach(GameObject item in thumbnailObjects) if(item!=null) Destroy(item);
+            thumbnailObjects.Clear();
+            foreach(RenderTexture texture in thumbnailTargets)
+            {
+                if(texture==null) continue;
+                texture.Release();
+                Destroy(texture);
+            }
+            thumbnailTargets.Clear();
         }
 
         void SelectItem(int index)
