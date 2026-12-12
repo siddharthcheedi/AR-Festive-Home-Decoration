@@ -67,9 +67,9 @@ namespace FestiveSpaces
         {
             IsARMode=false;
             Clear(); Backdrop(new Color(.16f,.12f,.27f));
-            Label("Festive Spaces", .075f, new Vector2(.5f,.71f), cream, FontStyle.Bold);
-            Label("Transform your space,\ncelebrate every season.", .038f, new Vector2(.5f,.62f), new Color(1f,.8f,.55f));
-            Label("✦  ✧  ✦  ✧  ✦", .07f, new Vector2(.5f,.83f), new Color(1f,.62f,.2f));
+            Label("Festive Spaces", .055f, new Vector2(.5f,.71f), cream, FontStyle.Bold);
+            Label("Transform your space,\ncelebrate every season.", .032f, new Vector2(.5f,.62f), new Color(1f,.8f,.55f));
+            Label("✦  ✧  ✦  ✧  ✦", .05f, new Vector2(.5f,.83f), new Color(1f,.62f,.2f));
             Button("Start Decorating", new Vector2(.5f,.43f), new Vector2(.78f,.075f), new Color(1f,.55f,.17f), ShowFestivals);
             Button("Saved Designs", new Vector2(.5f,.32f), new Vector2(.68f,.065f), new Color(.36f,.28f,.53f), ShowSaved);
         }
@@ -196,8 +196,8 @@ namespace FestiveSpaces
 
         Text Label(string value,float normalizedSize,Vector2 anchor,Color color,FontStyle style=FontStyle.Normal)
         {
-            var rect=MakeRect(value,body,anchor,anchor); rect.sizeDelta=new Vector2(960,220); rect.anchoredPosition=Vector2.zero;
-            var t=rect.gameObject.AddComponent<Text>(); t.text=value; t.font=Resources.GetBuiltinResource<Font>("Arial.ttf"); t.fontSize=Mathf.RoundToInt(1920f*normalizedSize); t.alignment=TextAnchor.MiddleCenter; t.color=color; t.fontStyle=style; t.horizontalOverflow=HorizontalWrapMode.Wrap; t.verticalOverflow=VerticalWrapMode.Overflow; return t;
+            var rect=MakeRect(value,body,anchor,anchor); rect.sizeDelta=new Vector2(body.rect.width*.9f,body.rect.height*.12f); rect.anchoredPosition=Vector2.zero;
+            var t=rect.gameObject.AddComponent<Text>(); t.text=value; t.font=Resources.GetBuiltinResource<Font>("Arial.ttf"); t.fontSize=Mathf.RoundToInt(body.rect.height*normalizedSize); t.alignment=TextAnchor.MiddleCenter; t.color=color; t.fontStyle=style; t.horizontalOverflow=HorizontalWrapMode.Wrap; t.verticalOverflow=VerticalWrapMode.Overflow; return t;
         }
 
         void Button(string label,Vector2 anchor,Vector2 size,Color color,UnityEngine.Events.UnityAction action)
@@ -212,7 +212,7 @@ namespace FestiveSpaces
             var rect=go.GetComponent<RectTransform>(); rect.anchorMin=rect.anchorMax=anchor; rect.sizeDelta=size; rect.anchoredPosition=Vector2.zero;
             var image=go.GetComponent<Image>(); image.sprite=roundedSprite; image.type=Image.Type.Sliced; image.color=color; var button=go.GetComponent<Button>(); button.targetGraphic=image; button.onClick.AddListener(action);
             var textGo=new GameObject("Label",typeof(RectTransform),typeof(Text)); textGo.transform.SetParent(go.transform,false); var tr=textGo.GetComponent<RectTransform>(); tr.anchorMin=Vector2.zero;tr.anchorMax=Vector2.one;tr.offsetMin=tr.offsetMax=Vector2.zero;
-            var text=textGo.GetComponent<Text>(); text.text=label;text.font=Resources.GetBuiltinResource<Font>("Arial.ttf");text.fontSize=Mathf.RoundToInt(1920f*.027f);text.alignment=TextAnchor.MiddleCenter;text.color=Color.white;text.fontStyle=FontStyle.Bold;
+            var text=textGo.GetComponent<Text>(); text.text=label;text.font=Resources.GetBuiltinResource<Font>("Arial.ttf");text.fontSize=Mathf.RoundToInt(body.rect.height*.027f);text.alignment=TextAnchor.MiddleCenter;text.color=Color.white;text.fontStyle=FontStyle.Bold;
             return button;
         }
 
