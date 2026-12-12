@@ -25,10 +25,16 @@ namespace FestiveSpaces
             if (session != null) session.enabled = true;
             yield return ARSession.CheckAvailability();
             if (ARSession.state == ARSessionState.NeedsInstall) yield return ARSession.Install();
+            bool surfaceWasFound = false;
             while (true)
             {
-                if (navigation != null && navigation.IsARMode && planes != null && planes.trackables.count == 0)
-                    navigation.SetStatus("Move your phone slowly to scan your surroundings.");
+                bool inArMode = navigation != null && navigation.IsARMode;
+                bool surfaceFound = inArMode && planes != null && planes.trackables.count > 0;
+                if (inArMode && !surfaceFound)
+                    navigation.SetStatus("Aim at a lit floor or table and move slowly to scan.");
+                else if (surfaceFound && !surfaceWasFound)
+                    navigation.SetStatus("Surface found! Tap it to place your " + navigation.CurrentDecorationName + ".");
+                surfaceWasFound = surfaceFound;
                 yield return new WaitForSeconds(1f);
             }
         }

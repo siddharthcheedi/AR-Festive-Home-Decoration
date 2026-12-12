@@ -20,6 +20,14 @@ namespace FestiveSpaces
         readonly List<GameObject> placedObjects = new List<GameObject>();
 
         public bool HasSelectedObject => selectedObject != null;
+        public bool HasPlacedObjects
+        {
+            get
+            {
+                foreach (GameObject item in placedObjects) if (item != null) return true;
+                return false;
+            }
+        }
         public void SetSelectedObject(GameObject prefab) { selectedObject = prefab; }
 
         void Update()
@@ -32,6 +40,9 @@ namespace FestiveSpaces
             if (arCamera != null && Physics.Raycast(arCamera.ScreenPointToRay(touch.position), out RaycastHit objectHit) &&
                 objectHit.transform.GetComponentInParent<DecorationInstance>() != null)
             { manipulator.Select(objectHit.transform.GetComponentInParent<DecorationInstance>().gameObject); return; }
+
+            if (selectedObject == null)
+            { navigation.SetStatus("Choose a decoration before placing it."); return; }
 
             if (raycastManager.Raycast(touch.position, Hits, TrackableType.PlaneWithinPolygon))
             {

@@ -24,6 +24,7 @@ namespace FestiveSpaces
         GraphicRaycaster raycaster;
         Sprite roundedSprite;
         public bool IsARMode { get; private set; }
+        public string CurrentDecorationName => items != null && currentItem >= 0 && currentItem < items.Length ? items[currentItem].displayName : "decoration";
 
         void Start()
         {
@@ -50,6 +51,10 @@ namespace FestiveSpaces
             var scaler = go.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080, 1920); scaler.matchWidthOrHeight = .5f;
             body = MakeRect("Body", canvas.transform, new Vector2(0,0), new Vector2(1,1));
+            Rect safe = Screen.safeArea;
+            body.anchorMin = new Vector2(safe.xMin / Screen.width, safe.yMin / Screen.height);
+            body.anchorMax = new Vector2(safe.xMax / Screen.width, safe.yMax / Screen.height);
+            body.offsetMin = body.offsetMax = Vector2.zero;
             Canvas.ForceUpdateCanvases();
         }
 
@@ -101,10 +106,10 @@ namespace FestiveSpaces
         void ShowCatalog()
         {
             IsARMode=false;
-            Clear(); Backdrop(cream); Label(FestivalCatalog.Title(festival)+" decorations", .05f, new Vector2(.5f,.9f), ink, FontStyle.Bold);
-            Label("Choose an item, then enter your space", .027f, new Vector2(.5f,.84f), ink);
+            Clear(); Backdrop(cream); Label(FestivalCatalog.Title(festival)+" decorations", .032f, new Vector2(.5f,.91f), ink, FontStyle.Bold);
+            Label("Choose an item, then enter your space", .022f, new Vector2(.5f,.83f), ink);
             var scrollGo = new GameObject("Decoration list", typeof(RectTransform), typeof(ScrollRect), typeof(Image));
-            scrollGo.transform.SetParent(body,false); var sr=scrollGo.GetComponent<RectTransform>(); sr.anchorMin=new Vector2(.08f,.22f); sr.anchorMax=new Vector2(.92f,.8f); sr.offsetMin=sr.offsetMax=Vector2.zero;
+            scrollGo.transform.SetParent(body,false); var sr=scrollGo.GetComponent<RectTransform>(); sr.anchorMin=new Vector2(.08f,.21f); sr.anchorMax=new Vector2(.92f,.77f); sr.offsetMin=sr.offsetMax=Vector2.zero;
             scrollGo.GetComponent<Image>().color = new Color(1,1,1,.32f);
             var viewport=MakeRect("Viewport",scrollGo.transform,new Vector2(0,0),new Vector2(1,1)); viewport.gameObject.AddComponent<RectMask2D>();
             var contentGo=new GameObject("Content",typeof(RectTransform),typeof(VerticalLayoutGroup),typeof(ContentSizeFitter)); contentGo.transform.SetParent(viewport,false);
@@ -119,7 +124,7 @@ namespace FestiveSpaces
                 var iconRect=MakeRect("Preview swatch",row.transform,new Vector2(.07f,.5f),new Vector2(.07f,.5f)); iconRect.sizeDelta=new Vector2(54,54);
                 var icon=iconRect.gameObject.AddComponent<Image>(); icon.sprite=roundedSprite; icon.type=Image.Type.Sliced; icon.color=items[i].color;
             }
-            statusText=Label(currentTemplate==null?"Select a decoration to use in AR.":"Selected: "+items[currentItem].displayName,.022f,new Vector2(.5f,.185f),ink);
+            statusText=Label(currentTemplate==null?"Choose a decoration, then tap Enter AR.":"Selected: "+items[currentItem].displayName+". In AR, tap a detected surface to place it.",.019f,new Vector2(.5f,.17f),ink);
             Button("Back", new Vector2(.27f,.12f), new Vector2(.37f,.06f), ink, ShowFestivals);
             Button("Enter AR", new Vector2(.72f,.12f), new Vector2(.43f,.06f), FestivalCatalog.Accent(festival), EnterAR);
         }
@@ -131,7 +136,7 @@ namespace FestiveSpaces
             currentTemplate=FestivalCatalog.CreateDecoration(items[index]); currentTemplate.SetActive(false);
             currentTemplate.hideFlags=HideFlags.HideAndDontSave;
             if (placement != null) placement.SetSelectedObject(currentTemplate);
-            SetStatus(items[index].displayName+" selected");
+            SetStatus("Selected: "+items[index].displayName+". Tap Enter AR, then tap a detected surface to place it.");
         }
 
         void EnterAR()
@@ -141,8 +146,8 @@ namespace FestiveSpaces
             if (placement != null) { if (!placement.HasSelectedObject) SelectItem(currentItem); placement.placementEnabled=true; }
             if (EventSystem.current == null) gameObject.AddComponent<EventSystem>();
             Clear();
-            Label("Scan a surface", .04f, new Vector2(.5f,.94f), Color.white, FontStyle.Bold);
-            statusText=Label("Move your phone slowly to scan your surroundings.", .024f, new Vector2(.5f,.885f), Color.white);
+            Label("Scan a surface", .035f, new Vector2(.5f,.93f), Color.white, FontStyle.Bold);
+            statusText=Label("Point at a floor or table and move slowly to scan.", .021f, new Vector2(.5f,.86f), Color.white);
             Button("Switch decor", new Vector2(.5f,.13f), new Vector2(.42f,.06f), FestivalCatalog.Accent(festival), CycleItem);
             Button("↻ Rotate", new Vector2(.22f,.22f), new Vector2(.34f,.06f), ink, ()=>manipulator.RotateSelected());
             Button("＋ Resize", new Vector2(.60f,.22f), new Vector2(.34f,.06f), ink, ()=>manipulator.ResizeSelected());
@@ -162,11 +167,16 @@ namespace FestiveSpaces
 
         void ShowPreview()
         {
+            if (placement != null && !placement.HasPlacedObjects)
+            {
+                SetStatus("Place a decoration first: scan for a surface, then tap it.");
+                return;
+            }
             IsARMode=false;
             if (placement != null) { placement.placementEnabled=false; placement.ClearMarker(); }
             Clear();
-            Label("Your festive space",.05f,new Vector2(.5f,.94f),Color.white,FontStyle.Bold);
-            Label("Tap capture to save a photo to your gallery.",.026f,new Vector2(.5f,.88f),Color.white);
+            Label("Your festive space",.036f,new Vector2(.5f,.93f),Color.white,FontStyle.Bold);
+            Label("Tap capture to save a photo to your gallery.",.022f,new Vector2(.5f,.86f),Color.white);
             Button("Capture screenshot",new Vector2(.5f,.17f),new Vector2(.72f,.065f),FestivalCatalog.Accent(festival),()=>screenshots.Capture());
             Button("Choose another festival",new Vector2(.5f,.085f),new Vector2(.72f,.06f),ink,ShowFestivals);
             statusText=Label("",.022f,new Vector2(.5f,.25f),Color.white);
