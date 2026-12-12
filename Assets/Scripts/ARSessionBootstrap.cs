@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
 #if UNITY_ANDROID && !UNITY_EDITOR
 using UnityEngine.Android;
 #endif
@@ -30,12 +31,34 @@ namespace FestiveSpaces
             {
                 bool inArMode = navigation != null && navigation.IsARMode;
                 bool surfaceFound = inArMode && planes != null && planes.trackables.count > 0;
-                if (inArMode && !surfaceFound)
-                    navigation.SetStatus("Aim at a lit floor or table and move slowly to scan.");
-                else if (surfaceFound && !surfaceWasFound)
-                    navigation.SetStatus("Surface found! Tap it to place your " + navigation.CurrentDecorationName + ".");
+                if (inArMode)
+                {
+                    if (ARSession.state == ARSessionState.Unsupported)
+                        navigation.SetStatus("ARKit is unavailable. Check the iOS ARKit setting and device support.");
+                    else if (planes == null)
+                        navigation.SetStatus("Surface detection is not configured in this scene.");
+                    else if (surfaceFound && !surfaceWasFound)
+                        navigation.SetStatus("Surface found! Tap it to preview and place your " + navigation.CurrentDecorationName + ".");
+                    else if (!surfaceFound && ARSession.state != ARSessionState.SessionTracking)
+                        navigation.SetStatus("Starting AR tracking. Keep the camera pointed at your room.");
+                    else if (!surfaceFound)
+                        navigation.SetStatus(TrackingHint(ARSession.notTrackingReason));
+                }
                 surfaceWasFound = surfaceFound;
                 yield return new WaitForSeconds(1f);
+            }
+        }
+
+        static string TrackingHint(NotTrackingReason reason)
+        {
+            switch (reason)
+            {
+                case NotTrackingReason.InsufficientLight: return "It is too dark to scan. Add light and aim at a floor or table.";
+                case NotTrackingReason.InsufficientFeatures: return "Aim at a textured, non-reflective floor or table and move slowly.";
+                case NotTrackingReason.ExcessiveMotion: return "Hold your phone steadier while scanning the floor or table.";
+                case NotTrackingReason.CameraUnavailable: return "The camera is busy. Close other camera apps and try again.";
+                case NotTrackingReason.Relocalizing: return "Reacquiring the room. Move the phone slowly.";
+                default: return "Aim at a well-lit floor or table and move the phone slowly to scan.";
             }
         }
     }

@@ -17,6 +17,7 @@ namespace FestiveSpaces
         static readonly List<ARRaycastHit> Hits = new List<ARRaycastHit>();
         GameObject currentMarker;
         GameObject selectedObject;
+        GameObject previewObject;
         readonly List<GameObject> placedObjects = new List<GameObject>();
 
         public bool HasSelectedObject => selectedObject != null;
@@ -28,11 +29,23 @@ namespace FestiveSpaces
                 return false;
             }
         }
-        public void SetSelectedObject(GameObject prefab) { selectedObject = prefab; }
+        public void SetSelectedObject(GameObject prefab)
+        {
+            selectedObject = prefab;
+            if (previewObject != null) Destroy(previewObject);
+            previewObject = null;
+        }
 
         void Update()
         {
-            if (!placementEnabled || Input.touchCount == 0) return;
+            if (!placementEnabled)
+            {
+                if (previewObject != null && previewObject.activeSelf) previewObject.SetActive(false);
+                return;
+            }
+
+            UpdatePreview();
+            if (Input.touchCount == 0) return;
             Touch touch = Input.GetTouch(0);
             if (touch.phase != TouchPhase.Began || navigation == null || navigation.IsPointerOverUI(touch.position)) return;
 
@@ -61,6 +74,62 @@ namespace FestiveSpaces
                 navigation.SetStatus("Decoration placed! Tap to add another.");
             }
             else navigation.SetStatus("No surface here yet. Move your phone slowly to scan your surroundings.");
+        }
+
+        void UpdatePreview()
+        {
+            if (selectedObject == null)
+            {
+                if (previewObject != null) Destroy(previewObject);
+                previewObject = null;
+                return;
+            }
+
+            if (previewObject == null)
+            {
+                previewObject = Instantiate(selectedObject);
+                previewObject.name = selectedObject.name + " placement preview";
+                previewObject.hideFlags = HideFlags.None;
+                foreach (Collider itemCollider in previewObject.GetComponentsInChildren<Collider>())
+                    itemCollider.enabled = false;
+                foreach (Renderer itemRenderer in previewObject.GetComponentsInChildren<Renderer>())
+                {
+                    foreach (Material material in itemRenderer.materials)
+                        MakePreviewMaterial(material);
+                }
+                previewObject.SetActive(false);
+            }
+
+            if (raycastManager != null && raycastManager.Raycast(new Vector2(Screen.width * .5f, Screen.height * .5f), Hits, TrackableType.PlaneWithinPolygon))
+            {
+                Pose pose = Hits[0].pose;
+                previewObject.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                if (!previewObject.activeSelf) previewObject.SetActive(true);
+            }
+            else if (previewObject.activeSelf) previewObject.SetActive(false);
+        }
+
+        static void MakePreviewMaterial(Material material)
+        {
+            if (material == null) return;
+            material.SetOverrideTag("RenderType", "Transparent");
+            if (material.HasProperty("_Surface"))
+            {
+                material.SetFloat("_Surface", 1f);
+                material.SetFloat("_Blend", 0f);
+                material.SetFloat("_AlphaClip", 0f);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            }
+            if (material.HasProperty("_Mode")) material.SetFloat("_Mode", 3f);
+            if (material.HasProperty("_SrcBlend")) material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (material.HasProperty("_DstBlend")) material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (material.HasProperty("_ZWrite")) material.SetInt("_ZWrite", 0);
+            material.DisableKeyword("_ALPHATEST_ON");
+            material.EnableKeyword("_ALPHABLEND_ON");
+            Color tint = material.color;
+            tint.a = .45f;
+            material.color = tint;
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         }
 
         public void ClearMarker() { if (currentMarker != null) Destroy(currentMarker); }
