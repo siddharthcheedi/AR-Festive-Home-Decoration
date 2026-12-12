@@ -50,6 +50,7 @@ namespace FestiveSpaces
             var scaler = go.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080, 1920); scaler.matchWidthOrHeight = .5f;
             body = MakeRect("Body", canvas.transform, new Vector2(0,0), new Vector2(1,1));
+            Canvas.ForceUpdateCanvases();
         }
 
         public bool IsPointerOverUI(Vector2 position)
@@ -196,17 +197,22 @@ namespace FestiveSpaces
         Text Label(string value,float normalizedSize,Vector2 anchor,Color color,FontStyle style=FontStyle.Normal)
         {
             var rect=MakeRect(value,body,anchor,anchor); rect.sizeDelta=new Vector2(960,220); rect.anchoredPosition=Vector2.zero;
-            var t=rect.gameObject.AddComponent<Text>(); t.text=value; t.font=Resources.GetBuiltinResource<Font>("Arial.ttf"); t.fontSize=Mathf.RoundToInt(Screen.height*normalizedSize); t.alignment=TextAnchor.MiddleCenter; t.color=color; t.fontStyle=style; t.horizontalOverflow=HorizontalWrapMode.Wrap; t.verticalOverflow=VerticalWrapMode.Overflow; return t;
+            var t=rect.gameObject.AddComponent<Text>(); t.text=value; t.font=Resources.GetBuiltinResource<Font>("Arial.ttf"); t.fontSize=Mathf.RoundToInt(1920f*normalizedSize); t.alignment=TextAnchor.MiddleCenter; t.color=color; t.fontStyle=style; t.horizontalOverflow=HorizontalWrapMode.Wrap; t.verticalOverflow=VerticalWrapMode.Overflow; return t;
         }
 
-        void Button(string label,Vector2 anchor,Vector2 size,Color color,UnityEngine.Events.UnityAction action) => Button(label,body,anchor,size,color,action);
+        void Button(string label,Vector2 anchor,Vector2 size,Color color,UnityEngine.Events.UnityAction action)
+        {
+            // Screen-level button sizes are fractions of the canvas, not pixel dimensions.
+            Vector2 canvasSize=body.rect.size;
+            Button(label,body,anchor,new Vector2(canvasSize.x*size.x,canvasSize.y*size.y),color,action);
+        }
         Button Button(string label,Transform parent,Vector2 anchor,Vector2 size,Color color,UnityEngine.Events.UnityAction action)
         {
             var go=new GameObject(label.Replace(" "," "),typeof(RectTransform),typeof(Image),typeof(Button),typeof(LayoutElement)); go.transform.SetParent(parent,false);
             var rect=go.GetComponent<RectTransform>(); rect.anchorMin=rect.anchorMax=anchor; rect.sizeDelta=size; rect.anchoredPosition=Vector2.zero;
             var image=go.GetComponent<Image>(); image.sprite=roundedSprite; image.type=Image.Type.Sliced; image.color=color; var button=go.GetComponent<Button>(); button.targetGraphic=image; button.onClick.AddListener(action);
             var textGo=new GameObject("Label",typeof(RectTransform),typeof(Text)); textGo.transform.SetParent(go.transform,false); var tr=textGo.GetComponent<RectTransform>(); tr.anchorMin=Vector2.zero;tr.anchorMax=Vector2.one;tr.offsetMin=tr.offsetMax=Vector2.zero;
-            var text=textGo.GetComponent<Text>(); text.text=label;text.font=Resources.GetBuiltinResource<Font>("Arial.ttf");text.fontSize=Mathf.RoundToInt(Screen.height*.027f);text.alignment=TextAnchor.MiddleCenter;text.color=Color.white;text.fontStyle=FontStyle.Bold;
+            var text=textGo.GetComponent<Text>(); text.text=label;text.font=Resources.GetBuiltinResource<Font>("Arial.ttf");text.fontSize=Mathf.RoundToInt(1920f*.027f);text.alignment=TextAnchor.MiddleCenter;text.color=Color.white;text.fontStyle=FontStyle.Bold;
             return button;
         }
 
