@@ -85,6 +85,9 @@ public static class FestiveSpacesSetup
         AssetDatabase.CreateAsset(material,"Assets/Materials/DetectedPlane.mat");
         var root=new GameObject("Detected Plane",typeof(ARPlane),typeof(MeshFilter),typeof(MeshRenderer),typeof(ARPlaneMeshVisualizer));
         root.GetComponent<MeshRenderer>().sharedMaterial=material;
+        // Plane tracking and raycasts remain active; only the large translucent mesh is hidden.
+        root.GetComponent<ARPlaneMeshVisualizer>().enabled=false;
+        root.GetComponent<MeshRenderer>().enabled=false;
         var prefab=PrefabUtility.SaveAsPrefabAsset(root,PlanePrefabPath);
         Object.DestroyImmediate(root);
         return prefab;

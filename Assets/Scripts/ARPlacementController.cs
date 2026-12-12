@@ -19,6 +19,7 @@ namespace FestiveSpaces
         GameObject selectedObject;
         GameObject previewObject;
         bool previewDismissed;
+        bool previewHasPose;
         readonly List<GameObject> placedObjects = new List<GameObject>();
 
         public bool HasSelectedObject => selectedObject != null;
@@ -38,6 +39,7 @@ namespace FestiveSpaces
             if (previewObject != null) Destroy(previewObject);
             previewObject = null;
             previewDismissed = false;
+            previewHasPose = false;
             PreviewIsEstimated = false;
         }
 
@@ -119,14 +121,27 @@ namespace FestiveSpaces
             {
                 PreviewIsEstimated = (Hits[0].hitType & TrackableType.PlaneEstimated) != TrackableType.None;
                 Pose pose = GetPlacementPose(Hits[0]);
+                Quaternion currentRotation = previewObject.transform.rotation;
                 previewObject.transform.rotation = pose.rotation;
                 Vector3 normal = pose.rotation * Vector3.up;
-                previewObject.transform.position = pose.position + normal * SurfaceClearance(previewObject, normal);
+                Vector3 targetPosition = pose.position + normal * SurfaceClearance(previewObject, normal);
+                float smoothing = 1f - Mathf.Exp(-18f * Time.deltaTime);
+                if (!previewHasPose)
+                {
+                    previewObject.transform.SetPositionAndRotation(targetPosition, pose.rotation);
+                    previewHasPose = true;
+                }
+                else
+                {
+                    previewObject.transform.rotation = Quaternion.Slerp(currentRotation, pose.rotation, smoothing);
+                    previewObject.transform.position = Vector3.Lerp(previewObject.transform.position, targetPosition, smoothing);
+                }
                 if (!previewObject.activeSelf) previewObject.SetActive(true);
             }
             else
             {
                 PreviewIsEstimated = false;
+                previewHasPose = false;
                 if (previewObject.activeSelf) previewObject.SetActive(false);
             }
         }

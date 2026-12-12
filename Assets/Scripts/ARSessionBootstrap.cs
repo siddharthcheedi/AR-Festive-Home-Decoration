@@ -15,11 +15,38 @@ namespace FestiveSpaces
         public ARPlaneManager planes;
         public AppNavigation navigation;
 
+        void OnEnable()
+        {
+            if (planes == null) return;
+            planes.trackablesChanged.AddListener(HidePlaneMeshes);
+            foreach (ARPlane plane in planes.trackables) HidePlaneMesh(plane);
+        }
+
+        void OnDisable()
+        {
+            if (planes != null) planes.trackablesChanged.RemoveListener(HidePlaneMeshes);
+        }
+
         void Awake()
         {
             // Detect tabletops/floors and upright walls, including in scenes created before this update.
             if (planes != null)
                 planes.requestedDetectionMode = PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
+        }
+
+        void HidePlaneMeshes(ARTrackablesChangedEventArgs<ARPlane> changes)
+        {
+            foreach (ARPlane plane in changes.added) HidePlaneMesh(plane);
+            foreach (ARPlane plane in changes.updated) HidePlaneMesh(plane);
+        }
+
+        static void HidePlaneMesh(ARPlane plane)
+        {
+            if (plane == null) return;
+            ARPlaneMeshVisualizer visualizer = plane.GetComponent<ARPlaneMeshVisualizer>();
+            if (visualizer != null) visualizer.enabled = false;
+            MeshRenderer meshRenderer = plane.GetComponent<MeshRenderer>();
+            if (meshRenderer != null) meshRenderer.enabled = false;
         }
 
         IEnumerator Start()

@@ -143,7 +143,7 @@ namespace FestiveSpaces
         void EnterAR()
         {
             IsARMode=true;
-            SetPlaneVisualsVisible(true);
+            SetPlaneVisualsVisible(false);
             if (items == null || items.Length==0) return;
             if (placement != null) { if (!placement.HasSelectedObject) SelectItem(currentItem); placement.placementEnabled=true; }
             if (EventSystem.current == null) gameObject.AddComponent<EventSystem>();
@@ -218,7 +218,7 @@ namespace FestiveSpaces
                 MeshRenderer meshRenderer = plane.GetComponent<MeshRenderer>();
                 if (meshRenderer != null) meshRenderer.enabled = visible;
             }
-            manager.enabled = visible;
+            // Keep ARPlaneManager enabled for raycasts; hide only its translucent mesh renderers.
         }
 
         Text Label(string value,float normalizedSize,Vector2 anchor,Color color,FontStyle style=FontStyle.Normal)
