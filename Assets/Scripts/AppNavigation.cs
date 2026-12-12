@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.XR.ARFoundation;
 
 namespace FestiveSpaces
 {
@@ -142,6 +143,7 @@ namespace FestiveSpaces
         void EnterAR()
         {
             IsARMode=true;
+            SetPlaneVisualsVisible(true);
             if (items == null || items.Length==0) return;
             if (placement != null) { if (!placement.HasSelectedObject) SelectItem(currentItem); placement.placementEnabled=true; }
             if (EventSystem.current == null) gameObject.AddComponent<EventSystem>();
@@ -174,9 +176,10 @@ namespace FestiveSpaces
             }
             IsARMode=false;
             if (placement != null) { placement.placementEnabled=false; placement.ClearMarker(); }
+            SetPlaneVisualsVisible(false);
             Clear();
-            Label("Your festive space",.036f,new Vector2(.5f,.93f),Color.white,FontStyle.Bold);
-            Label("Tap capture to save a photo to your gallery.",.022f,new Vector2(.5f,.86f),Color.white);
+            Label("Your festive space",.028f,new Vector2(.5f,.93f),Color.white,FontStyle.Bold);
+            Label("Tap capture to save a photo to your gallery.",.019f,new Vector2(.5f,.86f),Color.white);
             Button("Capture screenshot",new Vector2(.5f,.17f),new Vector2(.72f,.065f),FestivalCatalog.Accent(festival),()=>screenshots.Capture());
             Button("Choose another festival",new Vector2(.5f,.085f),new Vector2(.72f,.06f),ink,ShowFestivals);
             statusText=Label("",.022f,new Vector2(.5f,.25f),Color.white);
@@ -202,6 +205,20 @@ namespace FestiveSpaces
         void Backdrop(Color color)
         {
             var bg=MakeRect("Background",body,new Vector2(0,0),new Vector2(1,1)); var image=bg.gameObject.AddComponent<Image>(); image.color=color; bg.SetAsFirstSibling();
+        }
+
+        void SetPlaneVisualsVisible(bool visible)
+        {
+            ARPlaneManager manager = FindFirstObjectByType<ARPlaneManager>();
+            if (manager == null) return;
+            foreach (ARPlane plane in manager.trackables)
+            {
+                ARPlaneMeshVisualizer visualizer = plane.GetComponent<ARPlaneMeshVisualizer>();
+                if (visualizer != null) visualizer.enabled = visible;
+                MeshRenderer meshRenderer = plane.GetComponent<MeshRenderer>();
+                if (meshRenderer != null) meshRenderer.enabled = visible;
+            }
+            manager.enabled = visible;
         }
 
         Text Label(string value,float normalizedSize,Vector2 anchor,Color color,FontStyle style=FontStyle.Normal)

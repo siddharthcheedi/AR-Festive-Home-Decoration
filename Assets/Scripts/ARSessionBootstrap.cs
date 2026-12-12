@@ -39,6 +39,8 @@ namespace FestiveSpaces
             {
                 bool inArMode = navigation != null && navigation.IsARMode;
                 bool surfaceFound = inArMode && planes != null && planes.trackables.count > 0;
+                bool estimatedSurface = inArMode && navigation.placement != null && navigation.placement.PreviewIsEstimated;
+                bool hasPlacedDecor = inArMode && navigation.placement != null && navigation.placement.HasPlacedObjects;
                 if (inArMode)
                 {
                     if (ARSession.state == ARSessionState.Unsupported)
@@ -46,7 +48,13 @@ namespace FestiveSpaces
                     else if (planes == null)
                         navigation.SetStatus("Surface detection is not configured in this scene.");
                     else if (surfaceFound && !surfaceWasFound)
-                        navigation.SetStatus("Surface found! Tap it to preview and place your " + navigation.CurrentDecorationName + ".");
+                        navigation.SetStatus("Tracked surface found. Aim at it for a preview, then tap to place.");
+                    else if (estimatedSurface && !hasPlacedDecor)
+                        navigation.SetStatus("Approximate surface under the preview. Hold steady, then tap to place.");
+                    else if (hasPlacedDecor)
+                    {
+                        // Keep the placement confirmation visible instead of replacing it with scan tips.
+                    }
                     else if (!surfaceFound && ARSession.state != ARSessionState.SessionTracking)
                         navigation.SetStatus("Starting AR tracking. Keep the camera pointed at your room.");
                     else if (!surfaceFound)

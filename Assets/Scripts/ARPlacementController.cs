@@ -18,9 +18,12 @@ namespace FestiveSpaces
         GameObject currentMarker;
         GameObject selectedObject;
         GameObject previewObject;
+        bool previewDismissed;
         readonly List<GameObject> placedObjects = new List<GameObject>();
 
         public bool HasSelectedObject => selectedObject != null;
+        public bool PreviewIsEstimated { get; private set; }
+        const TrackableType TrackedSurfaceTypes = TrackableType.PlaneWithinPolygon | TrackableType.PlaneWithinBounds;
         public bool HasPlacedObjects
         {
             get
@@ -34,6 +37,8 @@ namespace FestiveSpaces
             selectedObject = prefab;
             if (previewObject != null) Destroy(previewObject);
             previewObject = null;
+            previewDismissed = false;
+            PreviewIsEstimated = false;
         }
 
         void Update()
@@ -57,7 +62,7 @@ namespace FestiveSpaces
             if (selectedObject == null)
             { navigation.SetStatus("Choose a decoration before placing it."); return; }
 
-            if (raycastManager.Raycast(touch.position, Hits, TrackableType.PlaneWithinPolygon))
+            if (TrySurfaceRaycast(touch.position))
             {
                 Pose pose = GetPlacementPose(Hits[0]);
                 if (selectedObject != null)
@@ -66,18 +71,28 @@ namespace FestiveSpaces
                     placed.name = selectedObject.name;
                     placed.hideFlags = HideFlags.None;
                     placed.SetActive(true);
+                    Vector3 normal = pose.rotation * Vector3.up;
+                    placed.transform.position += normal * SurfaceClearance(placed, normal);
                     placedObjects.Add(placed);
                     manipulator.Select(placed);
                 }
+                previewDismissed = true;
+                if (previewObject != null) previewObject.SetActive(false);
                 if (currentMarker == null && planeMarker != null) currentMarker = Instantiate(planeMarker);
                 if (currentMarker != null) currentMarker.transform.SetPositionAndRotation(pose.position, pose.rotation);
-                navigation.SetStatus("Decoration placed! Tap to add another.");
+                navigation.SetStatus("Placed! This copy stays in place. Tap another spot to add one more.");
             }
             else navigation.SetStatus("No detected surface here yet. Scan a floor, tabletop, or wall, then tap its highlight.");
         }
 
         void UpdatePreview()
         {
+            if (previewDismissed)
+            {
+                if (previewObject != null && previewObject.activeSelf) previewObject.SetActive(false);
+                return;
+            }
+
             if (selectedObject == null)
             {
                 if (previewObject != null) Destroy(previewObject);
@@ -100,13 +115,28 @@ namespace FestiveSpaces
                 previewObject.SetActive(false);
             }
 
-            if (raycastManager != null && raycastManager.Raycast(new Vector2(Screen.width * .5f, Screen.height * .5f), Hits, TrackableType.PlaneWithinPolygon))
+            if (TrySurfaceRaycast(new Vector2(Screen.width * .5f, Screen.height * .5f)))
             {
+                PreviewIsEstimated = (Hits[0].hitType & TrackableType.PlaneEstimated) != TrackableType.None;
                 Pose pose = GetPlacementPose(Hits[0]);
-                previewObject.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                previewObject.transform.rotation = pose.rotation;
+                Vector3 normal = pose.rotation * Vector3.up;
+                previewObject.transform.position = pose.position + normal * SurfaceClearance(previewObject, normal);
                 if (!previewObject.activeSelf) previewObject.SetActive(true);
             }
-            else if (previewObject.activeSelf) previewObject.SetActive(false);
+            else
+            {
+                PreviewIsEstimated = false;
+                if (previewObject.activeSelf) previewObject.SetActive(false);
+            }
+        }
+
+        bool TrySurfaceRaycast(Vector2 screenPoint)
+        {
+            if (raycastManager == null) return false;
+            // Prefer a plane ARKit has actually detected; use its estimated plane only as a fallback.
+            if (raycastManager.Raycast(screenPoint, Hits, TrackedSurfaceTypes)) return true;
+            return raycastManager.Raycast(screenPoint, Hits, TrackableType.PlaneEstimated);
         }
 
         Pose GetPlacementPose(ARRaycastHit hit)
@@ -123,6 +153,16 @@ namespace FestiveSpaces
                 pose.rotation = Quaternion.LookRotation(normal, Vector3.up);
             }
             return pose;
+        }
+
+        static float SurfaceClearance(GameObject item, Vector3 normal)
+        {
+            Renderer[] renderers = item.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return .005f;
+            Bounds combined = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) combined.Encapsulate(renderers[i].bounds);
+            Vector3 n = new Vector3(Mathf.Abs(normal.x), Mathf.Abs(normal.y), Mathf.Abs(normal.z));
+            return Vector3.Dot(combined.extents, n) + .005f;
         }
 
         static void MakePreviewMaterial(Material material)
