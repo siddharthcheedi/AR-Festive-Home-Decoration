@@ -14,6 +14,14 @@ namespace FestiveSpaces
         public ARSession session;
         public ARPlaneManager planes;
         public AppNavigation navigation;
+
+        void Awake()
+        {
+            // Detect tabletops/floors and upright walls, including in scenes created before this update.
+            if (planes != null)
+                planes.requestedDetectionMode = PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
+        }
+
         IEnumerator Start()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -53,12 +61,12 @@ namespace FestiveSpaces
         {
             switch (reason)
             {
-                case NotTrackingReason.InsufficientLight: return "It is too dark to scan. Add light and aim at a floor or table.";
-                case NotTrackingReason.InsufficientFeatures: return "Aim at a textured, non-reflective floor or table and move slowly.";
-                case NotTrackingReason.ExcessiveMotion: return "Hold your phone steadier while scanning the floor or table.";
+                case NotTrackingReason.InsufficientLight: return "It is too dark to scan. Add light and aim at a surface.";
+                case NotTrackingReason.InsufficientFeatures: return "Aim at a textured, non-reflective floor, table, or wall and move slowly.";
+                case NotTrackingReason.ExcessiveMotion: return "Hold your phone steadier while scanning the surface.";
                 case NotTrackingReason.CameraUnavailable: return "The camera is busy. Close other camera apps and try again.";
                 case NotTrackingReason.Relocalizing: return "Reacquiring the room. Move the phone slowly.";
-                default: return "Aim at a well-lit floor or table and move the phone slowly to scan.";
+                default: return "Aim at a well-lit floor, table, or wall and move the phone slowly to scan.";
             }
         }
     }

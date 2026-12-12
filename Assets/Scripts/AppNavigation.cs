@@ -147,7 +147,7 @@ namespace FestiveSpaces
             if (EventSystem.current == null) gameObject.AddComponent<EventSystem>();
             Clear();
             Label("Scan a surface", .035f, new Vector2(.5f,.93f), Color.white, FontStyle.Bold);
-            statusText=Label("Point at a floor or table and move slowly to scan.", .021f, new Vector2(.5f,.86f), Color.white);
+            statusText=Label("Scan a floor, table, or wall; tap the highlighted surface to place.", .021f, new Vector2(.5f,.86f), Color.white);
             Button("Switch decor", new Vector2(.5f,.13f), new Vector2(.42f,.06f), FestivalCatalog.Accent(festival), CycleItem);
             Button("↻ Rotate", new Vector2(.22f,.22f), new Vector2(.34f,.06f), ink, ()=>manipulator.RotateSelected());
             Button("＋ Resize", new Vector2(.60f,.22f), new Vector2(.34f,.06f), ink, ()=>manipulator.ResizeSelected());
@@ -162,7 +162,7 @@ namespace FestiveSpaces
             currentTemplate=FestivalCatalog.CreateDecoration(items[currentItem]); currentTemplate.SetActive(false);
             currentTemplate.hideFlags=HideFlags.HideAndDontSave;
             if (placement != null) placement.SetSelectedObject(currentTemplate);
-            SetStatus(items[currentItem].displayName+" selected. Tap a scanned surface to place it.");
+            SetStatus(items[currentItem].displayName+" selected. Tap a scanned floor, table, or wall to place it.");
         }
 
         void ShowPreview()

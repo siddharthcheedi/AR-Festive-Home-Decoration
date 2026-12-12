@@ -39,7 +39,7 @@ public static class FestiveSpacesSetup
 
         var plane = CreatePlanePrefab();
         var planeManager = originObject.AddComponent<ARPlaneManager>();
-        planeManager.requestedDetectionMode = PlaneDetectionMode.Horizontal;
+        planeManager.requestedDetectionMode = PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
         planeManager.planePrefab = plane;
         var raycast = originObject.AddComponent<ARRaycastManager>();
 

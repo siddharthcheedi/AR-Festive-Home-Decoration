@@ -59,7 +59,7 @@ namespace FestiveSpaces
 
             if (raycastManager.Raycast(touch.position, Hits, TrackableType.PlaneWithinPolygon))
             {
-                Pose pose = Hits[0].pose;
+                Pose pose = GetPlacementPose(Hits[0]);
                 if (selectedObject != null)
                 {
                     var placed = Instantiate(selectedObject, pose.position, pose.rotation);
@@ -73,7 +73,7 @@ namespace FestiveSpaces
                 if (currentMarker != null) currentMarker.transform.SetPositionAndRotation(pose.position, pose.rotation);
                 navigation.SetStatus("Decoration placed! Tap to add another.");
             }
-            else navigation.SetStatus("No surface here yet. Move your phone slowly to scan your surroundings.");
+            else navigation.SetStatus("No detected surface here yet. Scan a floor, tabletop, or wall, then tap its highlight.");
         }
 
         void UpdatePreview()
@@ -102,11 +102,27 @@ namespace FestiveSpaces
 
             if (raycastManager != null && raycastManager.Raycast(new Vector2(Screen.width * .5f, Screen.height * .5f), Hits, TrackableType.PlaneWithinPolygon))
             {
-                Pose pose = Hits[0].pose;
+                Pose pose = GetPlacementPose(Hits[0]);
                 previewObject.transform.SetPositionAndRotation(pose.position, pose.rotation);
                 if (!previewObject.activeSelf) previewObject.SetActive(true);
             }
             else if (previewObject.activeSelf) previewObject.SetActive(false);
+        }
+
+        Pose GetPlacementPose(ARRaycastHit hit)
+        {
+            Pose pose = hit.pose;
+            ARPlaneManager planeManager = raycastManager != null ? raycastManager.GetComponent<ARPlaneManager>() : null;
+            ARPlane plane = planeManager != null ? planeManager.GetPlane(hit.trackableId) : null;
+            if (plane != null && plane.alignment == PlaneAlignment.Vertical)
+            {
+                // Keep decorations upright and facing the user when attached to a wall.
+                Vector3 normal = pose.rotation * Vector3.up;
+                Vector3 toCamera = arCamera != null ? arCamera.transform.position - pose.position : normal;
+                if (Vector3.Dot(normal, toCamera) < 0f) normal = -normal;
+                pose.rotation = Quaternion.LookRotation(normal, Vector3.up);
+            }
+            return pose;
         }
 
         static void MakePreviewMaterial(Material material)
