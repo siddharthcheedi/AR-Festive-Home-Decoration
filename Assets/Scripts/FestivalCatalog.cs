@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FestiveSpaces
@@ -22,6 +23,8 @@ namespace FestiveSpaces
     /// <summary>Festival catalogue. Imported models are optional so missing assets still get a visible placeholder.</summary>
     public static class FestivalCatalog
     {
+        static readonly Dictionary<Color32, Material> FallbackMaterials = new Dictionary<Color32, Material>();
+
         public static string Title(Festival festival) => festival.ToString();
         public static Color Accent(Festival festival)
         {
@@ -60,9 +63,9 @@ namespace FestiveSpaces
                         "DecorationModels/Christmas/Snowpal/model"),
                     new DecorationDefinition("Wreath", PrimitiveType.Cylinder, new Color(.1f,.47f,.23f), new Vector3(.3f,.3f,.08f), false,
                         "DecorationModels/Christmas/Kenney/Models/FBX format/wreath-decorated"),
-                    new DecorationDefinition("Bauble", PrimitiveType.Sphere, new Color(.9f,.16f,.22f), new Vector3(.14f,.14f,.14f), false,
+                    new DecorationDefinition("Bauble", PrimitiveType.Sphere, new Color(.12f,.34f,.88f), new Vector3(.14f,.14f,.14f), false,
                         "DecorationModels/Christmas/Bauble/blue-christmas-ornament"),
-                    new DecorationDefinition("Candy cane", PrimitiveType.Capsule, Color.white, new Vector3(.09f,.28f,.09f), false,
+                    new DecorationDefinition("Candy cane", PrimitiveType.Capsule, new Color(.86f,.10f,.14f), new Vector3(.09f,.28f,.09f), false,
                         "DecorationModels/Christmas/CandyCane/CandyCane"),
                     new DecorationDefinition("Gold star", PrimitiveType.Sphere, new Color(1f,.72f,.12f), new Vector3(.18f,.18f,.08f), false,
                         "DecorationModels/Shared/christmas-tree-star-topper"),
@@ -116,6 +119,7 @@ namespace FestiveSpaces
             root.AddComponent<DecorationInstance>();
             var model = UnityEngine.Object.Instantiate(modelAsset, root.transform, false);
             model.name = modelAsset.name;
+            ApplyFallbackMaterials(model, item.color);
 
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length == 0)
@@ -145,6 +149,85 @@ namespace FestiveSpaces
             selectionCollider.center = bounds.center;
             selectionCollider.size = new Vector3(Mathf.Max(bounds.size.x, .025f), Mathf.Max(bounds.size.y, .025f), Mathf.Max(bounds.size.z, .025f));
             return root;
+        }
+
+        /// <summary>
+        /// Some downloaded models arrive with a generic white/gray material or no material.
+        /// Tint only those untextured defaults so real model textures and colored materials survive.
+        /// </summary>
+        static void ApplyFallbackMaterials(GameObject model, Color fallbackColor)
+        {
+            foreach (Renderer itemRenderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] materials = itemRenderer.sharedMaterials;
+                bool singleUntexturedNeutral = materials.Length == 1 && IsUntexturedNeutral(materials[0]);
+                bool changed = false;
+
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    Material material = materials[i];
+                    bool missingMaterial = material == null;
+                    bool genericUntexturedMaterial = material != null &&
+                        !HasAlbedoTexture(material) && IsGenericMaterialName(material.name);
+
+                    if (missingMaterial || genericUntexturedMaterial || singleUntexturedNeutral)
+                    {
+                        materials[i] = GetFallbackMaterial(fallbackColor);
+                        changed = true;
+                    }
+                }
+
+                if (materials.Length == 0)
+                {
+                    itemRenderer.sharedMaterial = GetFallbackMaterial(fallbackColor);
+                }
+                else if (changed)
+                {
+                    itemRenderer.sharedMaterials = materials;
+                }
+            }
+        }
+
+        static bool HasAlbedoTexture(Material material)
+        {
+            return (material.HasProperty("_BaseMap") && material.GetTexture("_BaseMap") != null) ||
+                   (material.HasProperty("_MainTex") && material.GetTexture("_MainTex") != null) ||
+                   (material.HasProperty("_BaseColorMap") && material.GetTexture("_BaseColorMap") != null);
+        }
+
+        static bool IsUntexturedNeutral(Material material)
+        {
+            if (material == null || HasAlbedoTexture(material)) return false;
+            Color tint = material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") :
+                material.HasProperty("_Color") ? material.GetColor("_Color") : Color.white;
+            float min = Mathf.Min(tint.r, Mathf.Min(tint.g, tint.b));
+            float max = Mathf.Max(tint.r, Mathf.Max(tint.g, tint.b));
+            return max - min < .08f;
+        }
+
+        static bool IsGenericMaterialName(string materialName)
+        {
+            if (string.IsNullOrWhiteSpace(materialName)) return true;
+            string name = materialName.Trim().ToLowerInvariant();
+            return name.StartsWith("default") || name == "material" || name.StartsWith("material.") || name == "lambert1";
+        }
+
+        static Material GetFallbackMaterial(Color color)
+        {
+            Color32 key = color;
+            if (FallbackMaterials.TryGetValue(key, out Material existing) && existing != null) return existing;
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (shader == null)
+            {
+                Debug.LogWarning("Could not find a supported shader for a decoration's fallback color.");
+                return null;
+            }
+
+            var material = new Material(shader) { name = "Festive decoration fallback material" };
+            material.color = color;
+            FallbackMaterials[key] = material;
+            return material;
         }
 
         public static GameObject CreatePrimitiveDecoration(DecorationDefinition item)
