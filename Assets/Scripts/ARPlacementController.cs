@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
@@ -9,6 +10,7 @@ namespace FestiveSpaces
     public class ARPlacementController : MonoBehaviour
     {
         public ARRaycastManager raycastManager;
+        public ARAnchorManager anchorManager;
         public Camera arCamera;
         public DecorationManipulator manipulator;
         public AppNavigation navigation;
@@ -21,6 +23,14 @@ namespace FestiveSpaces
         bool previewDismissed;
         bool previewHasPose;
         readonly List<GameObject> placedObjects = new List<GameObject>();
+
+        void Awake()
+        {
+            if (anchorManager == null) anchorManager = GetComponent<ARAnchorManager>();
+            // Older generated scenes may not yet contain this manager. Add it to the XR Origin.
+            if (anchorManager == null && GetComponent<XROrigin>() != null)
+                anchorManager = gameObject.AddComponent<ARAnchorManager>();
+        }
 
         public bool HasSelectedObject => selectedObject != null;
         public bool PreviewIsEstimated { get; private set; }
@@ -64,18 +74,53 @@ namespace FestiveSpaces
             if (selectedObject == null)
             { navigation.SetStatus("Choose a decoration before placing it."); return; }
 
-            if (TrySurfaceRaycast(touch.position))
+            // A placement must hit a tracked plane. Estimated hits remain useful for the
+            // preview, but can slide as tracking improves and should not become permanent.
+            if (TrySurfaceRaycast(touch.position, false))
             {
-                Pose pose = GetPlacementPose(Hits[0]);
+                ARRaycastHit surfaceHit = Hits[0];
+                Pose pose = GetPlacementPose(surfaceHit);
+                ARPlaneManager planeManager = raycastManager.GetComponent<ARPlaneManager>();
+                ARPlane plane = planeManager != null ? planeManager.GetPlane(surfaceHit.trackableId) : null;
+                if (anchorManager == null) anchorManager = GetComponent<ARAnchorManager>();
+                if (anchorManager == null && transform.GetComponent<XROrigin>() != null)
+                    anchorManager = gameObject.AddComponent<ARAnchorManager>();
+
+                if (plane == null || anchorManager == null || !anchorManager.isActiveAndEnabled)
+                {
+                    navigation.SetStatus("Wait for a tracked surface before placing. Hold your phone steady and scan slowly.");
+                    return;
+                }
+
+                // ARKit/ARCore update this anchor as they refine their map, keeping the
+                // decoration tied to the real surface while the camera moves.
+                ARAnchor anchor;
+                try
+                {
+                    anchor = anchorManager.AttachAnchor(plane, pose);
+                }
+                catch (System.InvalidOperationException exception)
+                {
+                    Debug.LogWarning("AR anchor creation failed: " + exception.Message);
+                    navigation.SetStatus("AR tracking is still starting. Hold steady, keep scanning, and try again.");
+                    return;
+                }
+                if (anchor == null)
+                {
+                    Debug.LogWarning("AR could not anchor the decoration to the detected plane.");
+                    navigation.SetStatus("Couldn't anchor it here. Hold steady and try another tracked surface.");
+                    return;
+                }
+
                 if (selectedObject != null)
                 {
-                    var placed = Instantiate(selectedObject, pose.position, pose.rotation);
+                    var placed = Instantiate(selectedObject, anchor.transform, false);
                     placed.name = selectedObject.name;
                     placed.hideFlags = HideFlags.None;
                     placed.SetActive(true);
                     Vector3 normal = pose.rotation * Vector3.up;
                     placed.transform.position += normal * SurfaceClearance(placed, normal);
-                    placedObjects.Add(placed);
+                    placedObjects.Add(anchor.gameObject);
                     manipulator.Select(placed);
                 }
                 previewDismissed = true;
@@ -146,12 +191,12 @@ namespace FestiveSpaces
             }
         }
 
-        bool TrySurfaceRaycast(Vector2 screenPoint)
+        bool TrySurfaceRaycast(Vector2 screenPoint, bool allowEstimated = true)
         {
             if (raycastManager == null) return false;
-            // Prefer a plane ARKit has actually detected; use its estimated plane only as a fallback.
+            // Prefer a tracked plane; allow an estimated hit only for the moving preview.
             if (raycastManager.Raycast(screenPoint, Hits, TrackedSurfaceTypes)) return true;
-            return raycastManager.Raycast(screenPoint, Hits, TrackableType.PlaneEstimated);
+            return allowEstimated && raycastManager.Raycast(screenPoint, Hits, TrackableType.PlaneEstimated);
         }
 
         Pose GetPlacementPose(ARRaycastHit hit)

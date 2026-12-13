@@ -41,6 +41,7 @@ public static class FestiveSpacesSetup
         var planeManager = originObject.AddComponent<ARPlaneManager>();
         planeManager.requestedDetectionMode = PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
         planeManager.planePrefab = plane;
+        var anchorManager = originObject.AddComponent<ARAnchorManager>();
         var raycast = originObject.AddComponent<ARRaycastManager>();
 
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
@@ -49,7 +50,7 @@ public static class FestiveSpacesSetup
         var screenshots = originObject.AddComponent<ScreenshotService>();
         var navigation = originObject.AddComponent<AppNavigation>();
         var bootstrap = originObject.AddComponent<ARSessionBootstrap>();
-        controller.raycastManager = raycast; controller.arCamera = camera; controller.manipulator = manipulator; controller.navigation = navigation;
+        controller.raycastManager = raycast; controller.anchorManager = anchorManager; controller.arCamera = camera; controller.manipulator = manipulator; controller.navigation = navigation;
         manipulator.arCamera = camera; manipulator.navigation = navigation;
         navigation.placement = controller; navigation.manipulator = manipulator; navigation.screenshots = screenshots;
         bootstrap.session = session; bootstrap.planes = planeManager; bootstrap.navigation = navigation;

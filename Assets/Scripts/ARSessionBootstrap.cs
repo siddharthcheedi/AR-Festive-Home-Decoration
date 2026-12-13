@@ -77,7 +77,7 @@ namespace FestiveSpaces
                     else if (surfaceFound && !surfaceWasFound)
                         navigation.SetStatus("Tracked surface found. Aim at it for a preview, then tap to place.");
                     else if (estimatedSurface && !hasPlacedDecor)
-                        navigation.SetStatus("Approximate surface under the preview. Hold steady, then tap to place.");
+                        navigation.SetStatus("Approximate preview only. Keep scanning until a surface is tracked, then place.");
                     else if (hasPlacedDecor)
                     {
                         // Keep the placement confirmation visible instead of replacing it with scan tips.

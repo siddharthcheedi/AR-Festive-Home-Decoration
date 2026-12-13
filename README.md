@@ -13,7 +13,7 @@ This is a Unity 6 cross-platform AR Foundation project for Android (ARCore) and 
 ## Play flow
 
 - Start Decorating → choose Diwali, Christmas, or Halloween → select a decoration → Enter AR.
-- Move the phone slowly until the decoration preview appears on a detected surface. Tap to place multiple copies.
+- Move the phone slowly until the decoration preview appears on a tracked surface. Tap to place multiple anchored copies.
 - Tap an existing decoration to select it. Drag with one finger to move; twist or pinch with two fingers to rotate and resize. The controls also offer rotate, resize, delete, and Done.
 - Done keeps the live camera view for final preview. Capture screenshot saves a PNG to Android Pictures/FestiveSpaces or iOS Photos, and also keeps a private app copy. Saved Designs lists captures stored by the app.
 

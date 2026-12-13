@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.XR.ARFoundation;
 
 namespace FestiveSpaces
 {
@@ -16,7 +17,15 @@ namespace FestiveSpaces
         public Transform Selected => selected;
 
         public void Select(GameObject item) { selected = item != null ? item.transform : null; }
-        public void DeleteSelected() { if (selected != null) Destroy(selected.gameObject); selected = null; }
+        public void DeleteSelected()
+        {
+            if (selected != null)
+            {
+                ARAnchor anchor = selected.GetComponentInParent<ARAnchor>();
+                Destroy(anchor != null ? anchor.gameObject : selected.gameObject);
+            }
+            selected = null;
+        }
         public void RotateSelected(float degrees = 20f) { if (selected != null) selected.Rotate(Vector3.up, degrees, Space.World); }
         public void ResizeSelected(float multiplier = 1.15f) { if (selected != null) selected.localScale = Vector3.ClampMagnitude(selected.localScale * multiplier, 2f); }
 
@@ -30,9 +39,11 @@ namespace FestiveSpaces
             {
                 dragging = false;
                 Ray ray = arCamera.ScreenPointToRay(touch.position);
-                if (Physics.Raycast(ray, out RaycastHit hit) && hit.transform.GetComponentInParent<DecorationInstance>() != null)
+                if (Physics.Raycast(ray, out RaycastHit hit))
                 {
-                    selected = hit.transform;
+                    DecorationInstance decoration = hit.transform.GetComponentInParent<DecorationInstance>();
+                    if (decoration == null) return;
+                    selected = decoration.transform;
                     dragging = true;
                     dragPlane = new Plane(-arCamera.transform.forward, selected.position);
                     if (dragPlane.Raycast(ray, out float distance)) dragOffset = selected.position - ray.GetPoint(distance);
