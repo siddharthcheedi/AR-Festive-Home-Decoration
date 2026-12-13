@@ -5,7 +5,7 @@ This is a Unity 6 cross-platform AR Foundation project for Android (ARCore) and 
 ## First launch
 
 1. Open this folder in Unity **6000.0.32f1** or a compatible Unity 6 editor and let Package Manager resolve the manifest.
-2. Wait for scripts to compile, then choose **Festive Spaces → Create Starter AR Scene**. This creates the launch scene, plane prefab, fallback decoration prefabs, and adds the scene to Build Settings.
+2. Wait for scripts to compile, then choose **Festive Spaces → Create Starter AR Scene**. This creates the launch scene, plane prefab, model-backed decoration prefabs where models are available, fallback prefabs for missing models, and adds the scene to Build Settings. Run it again after adding or changing model files.
 3. In **File → Build Profiles**, choose the target device. Install the corresponding Unity platform module in Unity Hub: Android Build Support (SDK/NDK and OpenJDK) or iOS Build Support.
 4. In **Edit → Project Settings → XR Plug-in Management**, enable **ARCore** for Android or **ARKit** for iOS. Unity requires an XR provider enabled for each build target. See [Unity XR project configuration](https://docs.unity3d.com/Manual/configuring-project-for-xr.html).
 5. Set the app's package/bundle identifier. For Android, choose **ARM64** and build to an ARCore-supported phone. For iPhone, build an Xcode project, open it on a Mac with Xcode, set your Apple development team for signing, then run it on an ARKit-supported iPhone. App Store/TestFlight distribution requires Apple's signing setup.

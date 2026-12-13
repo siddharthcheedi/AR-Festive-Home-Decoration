@@ -100,20 +100,29 @@ public static class FestiveSpacesSetup
         foreach (Festival festival in System.Enum.GetValues(typeof(Festival)))
         foreach (DecorationDefinition item in FestivalCatalog.Items(festival))
         {
-            // Imported runtime models already have their own visual; don't create a competing placeholder prefab.
-            if (!string.IsNullOrEmpty(item.modelResourcePath) && Resources.Load<GameObject>(item.modelResourcePath) != null) continue;
             string key = item.displayName.Replace(" ", "");
             string path = "Assets/Resources/Decorations/" + key + ".prefab";
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null) continue;
-            GameObject visual = FestivalCatalog.CreatePrimitiveDecoration(item);
+            bool importedModelAvailable = !string.IsNullOrEmpty(item.modelResourcePath) &&
+                Resources.Load<GameObject>(item.modelResourcePath) != null;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null && !importedModelAvailable) continue;
+
+            // Save a model-backed prefab when possible. Runtime placement can then use this
+            // prefab even if a device cannot resolve a raw FBX/OBJ through Resources.Load.
+            GameObject visual = FestivalCatalog.CreateDecoration(item);
+            if (visual == null) continue;
+            visual.name = key;
             string materialPath="Assets/Materials/"+key+".mat";
-            var material=AssetDatabase.LoadAssetAtPath<Material>(materialPath);
-            if(material==null)
+            Renderer placeholderRenderer = visual.GetComponent<Renderer>();
+            if (placeholderRenderer != null)
             {
-                material=new Material(visual.GetComponent<Renderer>().sharedMaterial) { name=key+" material" };
-                AssetDatabase.CreateAsset(material,materialPath);
+                var material=AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+                if(material==null)
+                {
+                    material=new Material(placeholderRenderer.sharedMaterial) { name=key+" material" };
+                    AssetDatabase.CreateAsset(material,materialPath);
+                }
+                placeholderRenderer.sharedMaterial=material;
             }
-            visual.GetComponent<Renderer>().sharedMaterial=material;
             PrefabUtility.SaveAsPrefabAsset(visual, path);
             Object.DestroyImmediate(visual);
         }

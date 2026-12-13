@@ -94,6 +94,8 @@ namespace FestiveSpaces
             {
                 var model = Resources.Load<GameObject>(item.modelResourcePath);
                 if (model != null) return CreateImportedDecoration(item, model);
+                Debug.LogWarning("Decoration model was not found at Resources/" + item.modelResourcePath + ". " +
+                    "Run Festive Spaces > Create Starter AR Scene to generate a usable fallback prefab for " + item.displayName + ".");
             }
 
             string key = item.displayName.Replace(" ", "");
@@ -118,6 +120,7 @@ namespace FestiveSpaces
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length == 0)
             {
+                Debug.LogWarning("Decoration model " + item.modelResourcePath + " has no renderers; using the primitive fallback for " + item.displayName + ".");
                 UnityEngine.Object.Destroy(root);
                 return CreatePrimitiveDecoration(item);
             }
