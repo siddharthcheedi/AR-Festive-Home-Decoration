@@ -22,7 +22,7 @@ This is a Unity 6 cross-platform AR Foundation project for Android (ARCore) and 
 - `Assets/Scripts`: navigation, catalogue, AR session, placement, manipulation, and screenshot code.
 - `Assets/Editor/FestiveSpacesSetup.cs`: one-click scene and prefab generator.
 - `Assets/Plugins/iOS/FestivePhotoSaver.mm` and `Assets/Editor/IOSBuildSettings.cs`: iOS Photos export and privacy strings.
-- `Assets/Resources/DecorationModels`: imported festival models and their credits. `Assets/Resources/Decorations`, `Assets/Prefabs`, `Assets/Materials`, `Assets/Models`, `Assets/Textures`, `Assets/UI`, `Assets/Scenes`: fallback, generated, or ready-to-fill asset folders.
+- `Assets/Resources/DecorationModels`: imported festival models and their credits. `Assets/UI/Resources`: the runtime UI's fonts, icons, and festival artwork. `Assets/Resources/Decorations`, `Assets/Prefabs`, `Assets/Materials`, `Assets/Models`, `Assets/Textures`, and `Assets/Scenes`: generated or ready-to-fill assets.
 - `Packages/manifest.json`: AR Foundation, ARCore, ARKit, XR Management, and UGUI dependencies.
 
 To add or replace art, place model assets under `Assets/Resources/DecorationModels` and update the matching `modelResourcePath` in `FestivalCatalog.cs`. Keep each source's license and attribution details with the model files.
