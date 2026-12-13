@@ -115,4 +115,4 @@ To add or replace a decoration, place the model and any textures beneath `Assets
 
 ## License and redistribution
 
-Source code is provided for this project. Model assets retain their individual licenses and credits listed above and in the attribution files. The Kalash asset's license has not been established; remove it or verify permission before distributing a build or repository containing it.
+Source code is provided for this project. Model assets retain their individual licenses and credits listed above and in the attribution files.
