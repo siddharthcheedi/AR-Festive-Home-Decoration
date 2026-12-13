@@ -60,7 +60,7 @@ Package versions are pinned in `Packages/manifest.json` so a fresh Unity checkou
 | Unity UI (UGUI) | 2.0.0 |
 | Image Conversion, Screen Capture | Built-in modules, 1.0.0 |
 
-AR Foundation is markerless in this project: it detects real-world planes rather than printed image markers. The linked Unity Learn [marker-based AR course](https://learn.unity.com/project/create-a-marker-based-ar-app) is a general learning reference; its image-marker setup is not used here.
+AR Foundation is markerless in this project: it detects real-world planes rather than printed image markers.
 
 ## Project structure
 
