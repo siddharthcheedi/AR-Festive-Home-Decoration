@@ -98,10 +98,10 @@ The model paths and attribution notes are stored alongside the assets in `Assets
 
 - **Christmas:** [Candy Cane (Poly Pizza)](https://poly.pizza/m/7DbOKA1uXfK), [Christmas Presents (Poly Pizza)](https://poly.pizza/m/cpgfk22tPRp), [Snowman (Poly Pizza)](https://poly.pizza/m/cKYkfU3kdWC), [Xmas Tree (Poly Pizza)](https://poly.pizza/m/VoKNTP6RVt), [Kenney Holiday Kit](https://kenney.nl/assets/holiday-kit), [Blue Christmas Ornament](https://mint.gg/free-3d-models/blue-christmas-ornament).
 - **Shared star:** [Christmas Tree Star Topper](https://mint.gg/free-3d-models/christmas-tree-star-topper), used in the Christmas and Diwali catalogues.
-- **Diwali:** [Clay Diya](https://mint.gg/free-3d-models/clay-diwali-diya-lamp), [Orange Marigold](https://mint.gg/free-3d-models/orange-marigold-flower), and a lantern from the [Kenney Holiday Kit](https://kenney.nl/assets/holiday-kit). The included Kalash archive did not provide license/source details; confirm permission before redistributing that model.
+- **Diwali:** [Clay Diya](https://mint.gg/free-3d-models/clay-diwali-diya-lamp), [Orange Marigold](https://mint.gg/free-3d-models/orange-marigold-flower), and a lantern from the [Kenney Holiday Kit](https://kenney.nl/assets/holiday-kit).
 - **Halloween:** [Spider](https://mint.gg/free-3d-models/plastic-spider), [Candle Holder](https://mint.gg/free-3d-models/brass-candle-holder), [Potion Bottle](https://mint.gg/free-3d-models/witch-potion-bottle), [Black Cat](https://mint.gg/free-3d-models/black-cat-figurine), [Skull](https://mint.gg/free-3d-models/cartoon-halloween-skull), [Ghost](https://mint.gg/free-3d-models/cute-cartoon-ghost), and [Jack-o'-Lantern](https://mint.gg/free-3d-models/low-poly-jack-o-lantern).
 
-The attribution files identify the Poly Pizza models as CC BY and the Kenney/Mint models as CC0. Keep those files with the project and review the original source page before reusing individual assets elsewhere.
+The attribution files identify the Poly Pizza models as CC BY and the Kenney/Mint models as CC0.
 
 To add or replace a decoration, place the model and any textures beneath `Assets/Resources/DecorationModels/<Festival>/`, then update its `modelResourcePath` entry in `FestivalCatalog.cs` (the path is relative to `Resources` and has no file extension). Keep the model's source/license details in the appropriate `ATTRIBUTION.md` and run the scene generator again.
 
