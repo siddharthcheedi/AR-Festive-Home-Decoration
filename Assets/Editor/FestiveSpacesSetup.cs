@@ -6,6 +6,8 @@ using UnityEditor.XR.Management;
 using UnityEditor.XR.Management.Metadata;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.XR.Management;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
@@ -30,6 +32,7 @@ public static class FestiveSpacesSetup
         var origin = originObject.AddComponent<XROrigin>();
         var cameraObject = new GameObject("AR Camera", typeof(Camera), typeof(AudioListener), typeof(ARCameraManager), typeof(ARCameraBackground));
         cameraObject.tag = "MainCamera";
+        ConfigureTrackedPoseDriver(cameraObject);
         var cameraOffset = new GameObject("Camera Offset");
         cameraOffset.transform.SetParent(originObject.transform, false);
         cameraObject.transform.SetParent(cameraOffset.transform, false);
@@ -63,6 +66,46 @@ public static class FestiveSpacesSetup
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         Selection.activeObject = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
         Debug.Log("Festive Spaces starter AR scene created at " + ScenePath);
+    }
+
+    static void ConfigureTrackedPoseDriver(GameObject cameraObject)
+    {
+        var driver = cameraObject.GetComponent<TrackedPoseDriver>();
+        if (driver == null) driver = Undo.AddComponent<TrackedPoseDriver>(cameraObject);
+
+        // Support both XR HMD pose controls and handheld AR pose controls used by phones.
+        var position = new InputAction("Position", InputActionType.Value,
+            "<XRHMD>/centerEyePosition", expectedControlType: "Vector3");
+        position.AddBinding("<HandheldARInputDevice>/devicePosition");
+        var rotation = new InputAction("Rotation", InputActionType.Value,
+            "<XRHMD>/centerEyeRotation", expectedControlType: "Quaternion");
+        rotation.AddBinding("<HandheldARInputDevice>/deviceRotation");
+        var trackingState = new InputAction("Tracking State", InputActionType.Value,
+            "<XRHMD>/trackingState", expectedControlType: "Integer");
+
+        driver.positionInput = new InputActionProperty(position);
+        driver.rotationInput = new InputActionProperty(rotation);
+        driver.trackingStateInput = new InputActionProperty(trackingState);
+        driver.trackingType = TrackedPoseDriver.TrackingType.RotationAndPosition;
+        driver.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender;
+        EditorUtility.SetDirty(driver);
+    }
+
+    /// <summary>Adds or repairs camera pose tracking in the currently open AR scene.</summary>
+    [MenuItem("Festive Spaces/Configure AR Camera Tracking")]
+    public static void ConfigureCurrentSceneCameraTracking()
+    {
+        ARCameraManager cameraManager = Object.FindFirstObjectByType<ARCameraManager>();
+        if (cameraManager == null)
+        {
+            Debug.LogError("Open the Festive Spaces scene first. Its AR Camera must have an AR Camera Manager component.");
+            return;
+        }
+
+        ConfigureTrackedPoseDriver(cameraManager.gameObject);
+        EditorSceneManager.MarkSceneDirty(cameraManager.gameObject.scene);
+        if (EditorSceneManager.SaveScene(cameraManager.gameObject.scene))
+            Debug.Log("AR camera pose tracking configured and saved. Rebuild and reinstall the app to apply it on the phone.");
     }
 
     /// <summary>Enables the native AR provider for iOS and Android builds.</summary>
