@@ -246,5 +246,32 @@ namespace FestiveSpaces
         }
     }
 
-    public class DecorationInstance : MonoBehaviour { }
+    public class DecorationInstance : MonoBehaviour
+    {
+        const float MinScaleFactor = .3f;
+        const float MaxScaleFactor = 3.5f;
+        Vector3 originalScale;
+        float scaleFactor = 1f;
+        bool scaleInitialized;
+
+        void Awake()
+        {
+            originalScale = transform.localScale;
+            scaleInitialized = true;
+        }
+
+        /// <summary>Scales the whole decoration proportionally, preserving its original dimensions.</summary>
+        public void ScaleBy(float multiplier)
+        {
+            if (multiplier <= 0f) return;
+            if (!scaleInitialized)
+            {
+                originalScale = transform.localScale;
+                scaleInitialized = true;
+            }
+
+            scaleFactor = Mathf.Clamp(scaleFactor * multiplier, MinScaleFactor, MaxScaleFactor);
+            transform.localScale = originalScale * scaleFactor;
+        }
+    }
 }

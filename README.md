@@ -41,7 +41,7 @@ Run **Create Starter AR Scene** again after adding or changing decoration model 
 
 1. Tap **Start Decorating**, choose a festival, then select a decoration.
 2. Enter AR and move the phone slowly over a well-lit, textured floor, table, or wall. The decoration preview follows the center of the screen while you aim.
-3. Wait for a tracked surface and tap it to place the decoration. Tap additional tracked spots to place more copies. Estimated surfaces can guide the preview, but permanent placement requires a tracked plane.
+3. Wait until the preview is on a tracked surface, then tap anywhere outside the controls to place it at the preview's position. After placing, aim the preview at a different spot; it reappears when it moves away from the placed decoration. Tap again to place another copy. Estimated surfaces can guide the preview, but permanent placement requires a tracked plane.
 4. Tap a placed decoration to select it. Drag with one finger to move it; pinch and twist with two fingers to resize and rotate it. Use the on-screen controls to rotate, resize, delete, or finish.
 5. Tap **Done**, capture a screenshot, or return to choose another festival.
 

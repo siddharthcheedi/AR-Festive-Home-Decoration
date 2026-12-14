@@ -71,9 +71,21 @@ namespace FestiveSpaces
                 if (inArMode)
                 {
                     if (ARSession.state == ARSessionState.Unsupported)
-                        navigation.SetStatus("ARKit is unavailable. Check the iOS ARKit setting and device support.");
+                        navigation.SetStatus("AR is unavailable. Check that ARKit (iOS) or ARCore (Android) is enabled and your device supports it.");
                     else if (planes == null)
                         navigation.SetStatus("Surface detection is not configured in this scene.");
+                    else if (ARSession.state != ARSessionState.SessionTracking)
+                    {
+                        if (hasPlacedDecor)
+                            navigation.SetStatus("Tracking is limited. Keep the camera steady and aim at a textured surface to relocalize.");
+                        else
+                            navigation.SetStatus("Starting AR tracking. Keep the camera pointed at your room.");
+                    }
+                    else if (ARSession.notTrackingReason != NotTrackingReason.None)
+                    {
+                        string hint = TrackingHint(ARSession.notTrackingReason);
+                        navigation.SetStatus(hasPlacedDecor ? "Tracking is limited. " + hint + " Keep the camera steady to relocalize." : hint);
+                    }
                     else if (surfaceFound && !surfaceWasFound)
                         navigation.SetStatus("Tracked surface found. Aim at it for a preview, then tap to place.");
                     else if (estimatedSurface && !hasPlacedDecor)
@@ -82,8 +94,6 @@ namespace FestiveSpaces
                     {
                         // Keep the placement confirmation visible instead of replacing it with scan tips.
                     }
-                    else if (!surfaceFound && ARSession.state != ARSessionState.SessionTracking)
-                        navigation.SetStatus("Starting AR tracking. Keep the camera pointed at your room.");
                     else if (!surfaceFound)
                         navigation.SetStatus(TrackingHint(ARSession.notTrackingReason));
                 }

@@ -27,7 +27,12 @@ namespace FestiveSpaces
             selected = null;
         }
         public void RotateSelected(float degrees = 20f) { if (selected != null) selected.Rotate(Vector3.up, degrees, Space.World); }
-        public void ResizeSelected(float multiplier = 1.15f) { if (selected != null) selected.localScale = Vector3.ClampMagnitude(selected.localScale * multiplier, 2f); }
+        public void ResizeSelected(float multiplier = 1.25f)
+        {
+            if (selected == null) return;
+            DecorationInstance decoration = selected.GetComponent<DecorationInstance>();
+            if (decoration != null) decoration.ScaleBy(multiplier);
+        }
 
         void Update()
         {
@@ -58,12 +63,22 @@ namespace FestiveSpaces
 
         void HandlePinchAndTwist()
         {
-            if (selected == null || (navigation != null && (navigation.IsPointerOverUI(Input.GetTouch(0).position) || navigation.IsPointerOverUI(Input.GetTouch(1).position)))) return;
+            if (selected == null) return;
             Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
             float distance = Vector2.Distance(a.position, b.position);
             float angle = Mathf.Atan2(b.position.y - a.position.y, b.position.x - a.position.x) * Mathf.Rad2Deg;
             if (a.phase == TouchPhase.Began || b.phase == TouchPhase.Began) { previousPinch = distance; previousAngle = angle; return; }
-            selected.localScale = Vector3.ClampMagnitude(selected.localScale * (distance / Mathf.Max(1f, previousPinch)), 2f);
+            if (navigation != null && (navigation.IsPointerOverUI(a.position) || navigation.IsPointerOverUI(b.position)))
+            {
+                // Rebase while over controls so the first gesture after leaving the UI cannot jump.
+                previousPinch = distance;
+                previousAngle = angle;
+                return;
+            }
+
+            DecorationInstance decoration = selected.GetComponent<DecorationInstance>();
+            if (decoration != null)
+                decoration.ScaleBy(distance / Mathf.Max(1f, previousPinch));
             selected.Rotate(Vector3.up, Mathf.DeltaAngle(previousAngle, angle), Space.World);
             previousPinch = distance; previousAngle = angle;
         }

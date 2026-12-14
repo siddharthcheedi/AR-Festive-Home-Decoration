@@ -22,6 +22,8 @@ namespace FestiveSpaces
         GameObject previewObject;
         bool previewDismissed;
         bool previewHasPose;
+        Vector3 lastPlacedSurfacePosition;
+        const float PreviewRearmDistance = .15f;
         readonly List<GameObject> placedObjects = new List<GameObject>();
 
         void Awake()
@@ -74,9 +76,9 @@ namespace FestiveSpaces
             if (selectedObject == null)
             { navigation.SetStatus("Choose a decoration before placing it."); return; }
 
-            // A placement must hit a tracked plane. Estimated hits remain useful for the
-            // preview, but can slide as tracking improves and should not become permanent.
-            if (TrySurfaceRaycast(touch.position, false))
+            // The preview is aimed with the center-screen ray. Confirm that same visible
+            // preview so the placed object cannot appear somewhere different from the ghost.
+            if (previewHasPose && !PreviewIsEstimated && TrySurfaceRaycast(CenterScreenPoint, false))
             {
                 ARRaycastHit surfaceHit = Hits[0];
                 Pose pose = GetPlacementPose(surfaceHit);
@@ -124,20 +126,37 @@ namespace FestiveSpaces
                     manipulator.Select(placed);
                 }
                 previewDismissed = true;
+                previewHasPose = false;
+                lastPlacedSurfacePosition = pose.position;
                 if (previewObject != null) previewObject.SetActive(false);
                 if (currentMarker == null && planeMarker != null) currentMarker = Instantiate(planeMarker);
                 if (currentMarker != null) currentMarker.transform.SetPositionAndRotation(pose.position, pose.rotation);
-                navigation.SetStatus("Placed! This copy stays in place. Tap another spot to add one more.");
+                navigation.SetStatus("Placed! Aim the preview at another spot, then tap to add one more.");
             }
-            else navigation.SetStatus("No detected surface here yet. Scan a floor, tabletop, or wall, then tap its highlight.");
+            else if (PreviewIsEstimated)
+                navigation.SetStatus("The preview is approximate. Keep scanning until it sits on a tracked surface.");
+            else navigation.SetStatus("Aim the preview at a tracked floor, table, or wall before placing.");
         }
 
         void UpdatePreview()
         {
             if (previewDismissed)
             {
-                if (previewObject != null && previewObject.activeSelf) previewObject.SetActive(false);
-                return;
+                // Hide the ghost where it overlaps the new copy. Show it again once the
+                // user aims at a different place, so every next placement is visible.
+                if (TrySurfaceRaycast(CenterScreenPoint))
+                {
+                    Pose candidatePose = GetPlacementPose(Hits[0]);
+                    if (Vector3.Distance(candidatePose.position, lastPlacedSurfacePosition) >= PreviewRearmDistance)
+                        previewDismissed = false;
+                }
+
+                if (previewDismissed)
+                {
+                    previewHasPose = false;
+                    if (previewObject != null && previewObject.activeSelf) previewObject.SetActive(false);
+                    return;
+                }
             }
 
             if (selectedObject == null)
@@ -162,7 +181,7 @@ namespace FestiveSpaces
                 previewObject.SetActive(false);
             }
 
-            if (TrySurfaceRaycast(new Vector2(Screen.width * .5f, Screen.height * .5f)))
+            if (TrySurfaceRaycast(CenterScreenPoint))
             {
                 PreviewIsEstimated = (Hits[0].hitType & TrackableType.PlaneEstimated) != TrackableType.None;
                 Pose pose = GetPlacementPose(Hits[0]);
@@ -198,6 +217,8 @@ namespace FestiveSpaces
             if (raycastManager.Raycast(screenPoint, Hits, TrackedSurfaceTypes)) return true;
             return allowEstimated && raycastManager.Raycast(screenPoint, Hits, TrackableType.PlaneEstimated);
         }
+
+        static Vector2 CenterScreenPoint => new Vector2(Screen.width * .5f, Screen.height * .5f);
 
         Pose GetPlacementPose(ARRaycastHit hit)
         {
@@ -253,6 +274,8 @@ namespace FestiveSpaces
         {
             foreach (GameObject item in placedObjects) if (item != null) Destroy(item);
             placedObjects.Clear();
+            previewDismissed = false;
+            previewHasPose = false;
             if (manipulator != null) manipulator.Select(null);
         }
     }
