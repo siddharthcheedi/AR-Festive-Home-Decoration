@@ -71,7 +71,7 @@ namespace FestiveSpaces
                 if (inArMode)
                 {
                     if (ARSession.state == ARSessionState.Unsupported)
-                        navigation.SetStatus("AR is unavailable. Check that ARKit (iOS) or ARCore (Android) is enabled and your device supports it.");
+                        navigation.SetStatus(UnsupportedARMessage());
                     else if (planes == null)
                         navigation.SetStatus("Surface detection is not configured in this scene.");
                     else if (hasPlacedDecor && navigation.placement != null && navigation.placement.HasUntrackedPlacedAnchors)
@@ -115,6 +115,17 @@ namespace FestiveSpaces
                 case NotTrackingReason.Relocalizing: return "Reacquiring the room. Move the phone slowly.";
                 default: return "Aim at a well-lit floor, table, or wall and move the phone slowly to scan.";
             }
+        }
+
+        static string UnsupportedARMessage()
+        {
+#if UNITY_IOS
+            return "ARKit isn't active. In Unity, run Festive Spaces > Configure AR Platforms, then rebuild for an ARKit-supported iPhone.";
+#elif UNITY_ANDROID
+            return "ARCore isn't active. In Unity, run Festive Spaces > Configure AR Platforms, then rebuild for an ARCore-supported Android phone.";
+#else
+            return "AR isn't supported in this build. Check that the correct AR provider is enabled for the target device.";
+#endif
         }
     }
 }

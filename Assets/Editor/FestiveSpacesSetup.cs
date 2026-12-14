@@ -2,8 +2,11 @@
 using FestiveSpaces;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.XR.Management;
+using UnityEditor.XR.Management.Metadata;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.XR.Management;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 using Unity.XR.CoreUtils;
@@ -16,6 +19,7 @@ public static class FestiveSpacesSetup
     [MenuItem("Festive Spaces/Create Starter AR Scene")]
     public static void CreateStarterScene()
     {
+        ConfigureARPlatformLoaders();
         EnsureFolders();
         CreateDecorationPrefabs();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -59,6 +63,44 @@ public static class FestiveSpacesSetup
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         Selection.activeObject = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
         Debug.Log("Festive Spaces starter AR scene created at " + ScenePath);
+    }
+
+    /// <summary>Enables the native AR provider for iOS and Android builds.</summary>
+    [MenuItem("Festive Spaces/Configure AR Platforms (iOS + Android)")]
+    public static void ConfigureARPlatformLoaders()
+    {
+        bool iosConfigured = ConfigureARLoader(BuildTargetGroup.iOS, "UnityEngine.XR.ARKit.ARKitLoader");
+        bool androidConfigured = ConfigureARLoader(BuildTargetGroup.Android, "UnityEngine.XR.ARCore.ARCoreLoader");
+        AssetDatabase.SaveAssets();
+        if (iosConfigured && androidConfigured)
+            Debug.Log("Festive Spaces ARKit and ARCore providers are enabled. Rebuild the app for the target device.");
+    }
+
+    static bool ConfigureARLoader(BuildTargetGroup target, string loaderType)
+    {
+        XRGeneralSettingsPerBuildTarget settingsPerTarget = XRGeneralSettingsPerBuildTarget.GetOrCreate();
+        if (!settingsPerTarget.HasSettingsForBuildTarget(target))
+            settingsPerTarget.CreateDefaultSettingsForBuildTarget(target);
+        if (!settingsPerTarget.HasManagerSettingsForBuildTarget(target))
+            settingsPerTarget.CreateDefaultManagerSettingsForBuildTarget(target);
+
+        XRManagerSettings manager = settingsPerTarget.ManagerSettingsForBuildTarget(target);
+        if (manager == null)
+        {
+            Debug.LogError("Couldn't create XR Manager settings for " + target + ".");
+            return false;
+        }
+
+        if (!XRPackageMetadataStore.IsLoaderAssigned(loaderType, target) &&
+            !XRPackageMetadataStore.AssignLoader(manager, loaderType, target))
+        {
+            Debug.LogError("Couldn't enable " + loaderType + " for " + target + ". Confirm its package finished importing, then run Configure AR Platforms again.");
+            return false;
+        }
+
+        EditorUtility.SetDirty(manager);
+        EditorUtility.SetDirty(settingsPerTarget);
+        return true;
     }
 
     static GameObject CreatePlanePrefab()
