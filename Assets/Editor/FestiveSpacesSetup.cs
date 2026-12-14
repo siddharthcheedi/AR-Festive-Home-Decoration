@@ -121,7 +121,8 @@ public static class FestiveSpacesSetup
 
     static bool ConfigureARLoader(BuildTargetGroup target, string loaderType)
     {
-        XRGeneralSettingsPerBuildTarget settingsPerTarget = XRGeneralSettingsPerBuildTarget.GetOrCreate();
+        XRGeneralSettingsPerBuildTarget settingsPerTarget = GetOrCreateXRSettingsPerBuildTarget();
+        if (settingsPerTarget == null) return false;
         if (!settingsPerTarget.HasSettingsForBuildTarget(target))
             settingsPerTarget.CreateDefaultSettingsForBuildTarget(target);
         if (!settingsPerTarget.HasManagerSettingsForBuildTarget(target))
@@ -144,6 +145,39 @@ public static class FestiveSpacesSetup
         EditorUtility.SetDirty(manager);
         EditorUtility.SetDirty(settingsPerTarget);
         return true;
+    }
+
+    static XRGeneralSettingsPerBuildTarget GetOrCreateXRSettingsPerBuildTarget()
+    {
+        if (EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey,
+                out XRGeneralSettingsPerBuildTarget settingsPerTarget) && settingsPerTarget != null)
+            return settingsPerTarget;
+
+        string[] settingsAssets = AssetDatabase.FindAssets("t:XRGeneralSettingsPerBuildTarget");
+        if (settingsAssets.Length > 1)
+        {
+            Debug.LogError("Multiple XR platform settings assets were found. Keep one XRGeneralSettingsPerBuildTarget asset and try again.");
+            return null;
+        }
+
+        if (settingsAssets.Length == 1)
+        {
+            string assetPath = AssetDatabase.GUIDToAssetPath(settingsAssets[0]);
+            settingsPerTarget = AssetDatabase.LoadAssetAtPath<XRGeneralSettingsPerBuildTarget>(assetPath);
+        }
+        else
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/XR"))
+                AssetDatabase.CreateFolder("Assets", "XR");
+
+            const string assetPath = "Assets/XR/XRGeneralSettingsPerBuildTarget.asset";
+            settingsPerTarget = ScriptableObject.CreateInstance<XRGeneralSettingsPerBuildTarget>();
+            AssetDatabase.CreateAsset(settingsPerTarget, assetPath);
+        }
+
+        if (settingsPerTarget != null)
+            EditorBuildSettings.AddConfigObject(XRGeneralSettings.k_SettingsKey, settingsPerTarget, true);
+        return settingsPerTarget;
     }
 
     static GameObject CreatePlanePrefab()
