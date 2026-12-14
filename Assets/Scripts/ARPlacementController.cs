@@ -45,6 +45,19 @@ namespace FestiveSpaces
                 return false;
             }
         }
+        public bool HasUntrackedPlacedAnchors
+        {
+            get
+            {
+                foreach (GameObject item in placedObjects)
+                {
+                    if (item == null) continue;
+                    ARAnchor anchor = item.GetComponent<ARAnchor>();
+                    if (anchor != null && anchor.trackingState != TrackingState.Tracking) return true;
+                }
+                return false;
+            }
+        }
         public void SetSelectedObject(GameObject prefab)
         {
             selectedObject = prefab;
@@ -124,6 +137,7 @@ namespace FestiveSpaces
                     placed.transform.position += normal * SurfaceClearance(placed, normal);
                     placedObjects.Add(anchor.gameObject);
                     manipulator.Select(placed);
+                    manipulator.IgnoreCurrentGesture();
                 }
                 previewDismissed = true;
                 previewHasPose = false;

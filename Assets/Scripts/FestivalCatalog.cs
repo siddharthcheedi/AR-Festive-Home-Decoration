@@ -160,7 +160,11 @@ namespace FestiveSpaces
             foreach (Renderer itemRenderer in model.GetComponentsInChildren<Renderer>(true))
             {
                 Material[] materials = itemRenderer.sharedMaterials;
-                bool singleUntexturedNeutral = materials.Length == 1 && IsUntexturedNeutral(materials[0]);
+                // FBX imports often split one gray/default model material across several slots.
+                // Tint the renderer when every slot is untextured and low-saturation.
+                bool allSlotsUntexturedNeutral = materials.Length > 0;
+                for (int i = 0; i < materials.Length && allSlotsUntexturedNeutral; i++)
+                    allSlotsUntexturedNeutral = IsUntexturedNeutral(materials[i]);
                 bool changed = false;
 
                 for (int i = 0; i < materials.Length; i++)
@@ -170,9 +174,13 @@ namespace FestiveSpaces
                     bool genericUntexturedMaterial = material != null &&
                         !HasAlbedoTexture(material) && IsGenericMaterialName(material.name);
 
-                    if (missingMaterial || genericUntexturedMaterial || singleUntexturedNeutral)
+                    bool neutralModelMaterial = allSlotsUntexturedNeutral && material != null && !HasAlbedoTexture(material);
+                    if (missingMaterial || genericUntexturedMaterial || neutralModelMaterial)
                     {
-                        materials[i] = GetFallbackMaterial(fallbackColor);
+                        Color tint = material == null || genericUntexturedMaterial
+                            ? fallbackColor
+                            : PreserveMaterialShade(GetMaterialColor(material), fallbackColor);
+                        materials[i] = GetFallbackMaterial(tint);
                         changed = true;
                     }
                 }
@@ -198,18 +206,32 @@ namespace FestiveSpaces
         static bool IsUntexturedNeutral(Material material)
         {
             if (material == null || HasAlbedoTexture(material)) return false;
-            Color tint = material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") :
+            Color.RGBToHSV(GetMaterialColor(material), out _, out float saturation, out _);
+            return saturation < .25f;
+        }
+
+        static Color GetMaterialColor(Material material)
+        {
+            return material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") :
                 material.HasProperty("_Color") ? material.GetColor("_Color") : Color.white;
-            float min = Mathf.Min(tint.r, Mathf.Min(tint.g, tint.b));
-            float max = Mathf.Max(tint.r, Mathf.Max(tint.g, tint.b));
-            return max - min < .08f;
+        }
+
+        static Color PreserveMaterialShade(Color source, Color festivalTint)
+        {
+            Color.RGBToHSV(festivalTint, out float hue, out float saturation, out _);
+            Color.RGBToHSV(source, out _, out _, out float value);
+            // Retain dark/light details while replacing the unwanted gray hue.
+            return Color.HSVToRGB(hue, saturation, Mathf.Clamp(value, .22f, 1f));
         }
 
         static bool IsGenericMaterialName(string materialName)
         {
             if (string.IsNullOrWhiteSpace(materialName)) return true;
             string name = materialName.Trim().ToLowerInvariant();
-            return name.StartsWith("default") || name == "material" || name.StartsWith("material.") || name == "lambert1";
+            return name.StartsWith("default") || name == "material" || name.StartsWith("material.") ||
+                   name.StartsWith("material_") || name.StartsWith("material ") || name == "mat" ||
+                   name.StartsWith("mat.") || name.StartsWith("mat_") || name == "lambert1" ||
+                   name.StartsWith("lambert");
         }
 
         static Material GetFallbackMaterial(Color color)

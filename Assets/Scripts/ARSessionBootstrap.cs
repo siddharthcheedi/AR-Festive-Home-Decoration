@@ -74,6 +74,8 @@ namespace FestiveSpaces
                         navigation.SetStatus("AR is unavailable. Check that ARKit (iOS) or ARCore (Android) is enabled and your device supports it.");
                     else if (planes == null)
                         navigation.SetStatus("Surface detection is not configured in this scene.");
+                    else if (hasPlacedDecor && navigation.placement != null && navigation.placement.HasUntrackedPlacedAnchors)
+                        navigation.SetStatus("A placed decoration is temporarily untracked. Slowly face its original spot so AR can find it again.");
                     else if (ARSession.state != ARSessionState.SessionTracking)
                     {
                         if (hasPlacedDecor)

@@ -14,9 +14,26 @@ namespace FestiveSpaces
         float previousPinch;
         float previousAngle;
         bool dragging;
+        bool dragPending;
+        bool ignoreGestureUntilReleased;
+        Vector2 dragStartScreenPosition;
+        const float DragStartThresholdPixels = 14f;
         public Transform Selected => selected;
 
-        public void Select(GameObject item) { selected = item != null ? item.transform : null; }
+        public void Select(GameObject item)
+        {
+            selected = item != null ? item.transform : null;
+            dragging = false;
+            dragPending = false;
+        }
+
+        /// <summary>Prevents the placement tap itself from turning into a drag gesture.</summary>
+        public void IgnoreCurrentGesture()
+        {
+            dragging = false;
+            dragPending = false;
+            ignoreGestureUntilReleased = true;
+        }
         public void DeleteSelected()
         {
             if (selected != null)
@@ -36,8 +53,14 @@ namespace FestiveSpaces
 
         void Update()
         {
-            if (Input.touchCount == 0 || arCamera == null) return;
-            if (Input.touchCount >= 2) { dragging = false; HandlePinchAndTwist(); return; }
+            if (ignoreGestureUntilReleased)
+            {
+                if (Input.touchCount == 0) ignoreGestureUntilReleased = false;
+                return;
+            }
+            if (Input.touchCount == 0) { dragging = false; dragPending = false; return; }
+            if (arCamera == null) return;
+            if (Input.touchCount >= 2) { dragging = false; dragPending = false; HandlePinchAndTwist(); return; }
             Touch touch = Input.GetTouch(0);
             if (navigation != null && navigation.IsPointerOverUI(touch.position)) return;
             if (touch.phase == TouchPhase.Began)
@@ -50,15 +73,20 @@ namespace FestiveSpaces
                     if (decoration == null) return;
                     selected = decoration.transform;
                     dragging = true;
+                    dragPending = true;
+                    dragStartScreenPosition = touch.position;
                     dragPlane = new Plane(-arCamera.transform.forward, selected.position);
                     if (dragPlane.Raycast(ray, out float distance)) dragOffset = selected.position - ray.GetPoint(distance);
                 }
             }
-            else if (touch.phase == TouchPhase.Moved && dragging && selected != null && dragPlane.Raycast(arCamera.ScreenPointToRay(touch.position), out float distance))
+            else if (touch.phase == TouchPhase.Moved && dragging && selected != null)
             {
-                selected.position = arCamera.ScreenPointToRay(touch.position).GetPoint(distance) + dragOffset;
+                if (dragPending && Vector2.Distance(touch.position, dragStartScreenPosition) < DragStartThresholdPixels) return;
+                dragPending = false;
+                if (dragPlane.Raycast(arCamera.ScreenPointToRay(touch.position), out float distance))
+                    selected.position = arCamera.ScreenPointToRay(touch.position).GetPoint(distance) + dragOffset;
             }
-            else if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) dragging = false;
+            else if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) { dragging = false; dragPending = false; }
         }
 
         void HandlePinchAndTwist()
